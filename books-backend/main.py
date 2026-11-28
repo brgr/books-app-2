@@ -24,7 +24,6 @@ logging.basicConfig(
 
 app = FastAPI(title=settings.app_name, debug=settings.debug)
 
-# TODO: We should probably do this type of error handling for the other routes / domains too
 app.add_exception_handler(AuthenticationError, auth.authentication_error_handler)
 app.add_exception_handler(ShelfError, shelves.shelf_error_handler)
 app.add_exception_handler(ReadingError, reading.reading_error_handler)
