@@ -13,10 +13,10 @@ SORT_ORDER_GAP = Decimal(1000)
 #  And if we do... we shouldn't!
 READING_SHELF_DISPLAY_NAMES: dict[ReadingShelf, str] = {
     ReadingShelf.WANT_TO_READ: "Want to Read",
-    ReadingShelf.STARTED: "Currently Reading",
-    ReadingShelf.PAUSED: "Paused",
+    ReadingShelf.STARTED: "Reading Now",
+    ReadingShelf.PAUSED: "Paused Books",
     ReadingShelf.FINISHED: "Finished",
-    ReadingShelf.ABANDONED: "Abandoned",
+    ReadingShelf.ABANDONED: "Abandoned Books",
 }
 
 
