@@ -2,6 +2,7 @@ import pytest
 from fastapi import status
 
 from app.models import Book
+from tests.reading_dates import TODAY
 
 
 @pytest.mark.parametrize(
@@ -29,7 +30,7 @@ def test_shelf_books_project_progress_from_events(
     ).json()["id"]
     response = client.put(
         f"/api/books/{book_id}/reading-state",
-        json={"state": "started"},
+        json={"state": "started", "reading_date": TODAY},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
@@ -125,20 +126,20 @@ def test_shelves_default_and_books_ordering(client, auth_headers, sample_book_da
 
     response = client.put(
         f"/api/books/{book_one_id}/reading-state",
-        json={"state": "want_to_read"},
+        json={"state": "want_to_read", "reading_date": TODAY},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = client.put(
         f"/api/books/{book_two_id}/reading-state",
-        json={"state": "started"},
+        json={"state": "started", "reading_date": TODAY},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
     response = client.put(
         f"/api/books/{book_two_id}/reading-state",
-        json={"state": "finished"},
+        json={"state": "finished", "reading_date": TODAY},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
@@ -190,13 +191,13 @@ def test_shelf_reorder_updates_order(client, auth_headers, sample_book_data):
 
     response = client.put(
         f"/api/books/{book_one_id}/reading-state",
-        json={"state": "want_to_read"},
+        json={"state": "want_to_read", "reading_date": TODAY},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
     response = client.put(
         f"/api/books/{book_two_id}/reading-state",
-        json={"state": "want_to_read"},
+        json={"state": "want_to_read", "reading_date": TODAY},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
@@ -230,7 +231,7 @@ def test_shelf_reorder_between_two_items(client, auth_headers, sample_book_data)
     for book_id in (book_a_id, book_b_id, book_c_id):
         client.put(
             f"/api/books/{book_id}/reading-state",
-            json={"state": "want_to_read"},
+            json={"state": "want_to_read", "reading_date": TODAY},
             headers=auth_headers,
         )
 
@@ -269,7 +270,7 @@ def test_shelf_reorder_with_inverted_neighbours_rebalances(
     for book_id in (book_a_id, book_b_id, book_c_id):
         client.put(
             f"/api/books/{book_id}/reading-state",
-            json={"state": "want_to_read"},
+            json={"state": "want_to_read", "reading_date": TODAY},
             headers=auth_headers,
         )
 

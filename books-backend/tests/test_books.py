@@ -1,6 +1,7 @@
 from fastapi import status
 
 from app.models import Book
+from tests.reading_dates import TODAY
 
 
 def test_create_book(client, auth_headers, sample_book_data):
@@ -234,7 +235,7 @@ def test_delete_all_books_cascades_to_events(
 
     resp = client.put(
         f"/api/books/{book_id}/reading-state",
-        json={"state": "started"},
+        json={"state": "started", "reading_date": TODAY},
         headers=auth_headers,
     )
     assert resp.status_code == status.HTTP_200_OK

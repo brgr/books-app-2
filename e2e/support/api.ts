@@ -45,7 +45,7 @@ export async function createLibraryBook(
 }
 
 /**
- * Move a library book to another reading state (`PUT /books/:id/reading-state`).
+ * Move a library book to another reading state today (`PUT /books/:id/reading-state`).
  */
 export async function setReadingState(
   bookId: number,
@@ -55,7 +55,10 @@ export async function setReadingState(
 
   try {
     const response = await api.put(`/api/books/${bookId}/reading-state`, {
-      data: { state },
+      data: {
+        state,
+        reading_date: { value: new Date().toISOString(), precision: "day" },
+      },
     });
 
     if (!response.ok()) {

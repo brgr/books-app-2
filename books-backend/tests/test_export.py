@@ -1,5 +1,7 @@
 from fastapi import status
 
+from tests.reading_dates import TODAY
+
 
 def test_books_export_sorted_by_id(client, auth_headers, sample_book_data, test_user):
     """Ensure the export endpoint returns books sorted by their IDs."""
@@ -23,14 +25,14 @@ def test_books_export_sorted_by_id(client, auth_headers, sample_book_data, test_
         if new_shelf == "finished":
             start_response = client.put(
                 f"/api/books/{book['id']}/reading-state",
-                json={"state": "started"},
+                json={"state": "started", "reading_date": TODAY},
                 headers=auth_headers,
             )
             assert start_response.status_code == status.HTTP_200_OK
 
         response = client.put(
             f"/api/books/{book['id']}/reading-state",
-            json={"state": new_shelf},
+            json={"state": new_shelf, "reading_date": TODAY},
             headers=auth_headers,
         )
         assert response.status_code == status.HTTP_200_OK

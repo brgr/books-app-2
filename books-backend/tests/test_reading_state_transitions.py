@@ -1,6 +1,8 @@
 import pytest
 from fastapi import status
 
+from tests.reading_dates import TODAY
+
 
 @pytest.mark.parametrize("page_count", [300, 0, None])
 def test_start_initializes_progress_at_zero(
@@ -14,7 +16,7 @@ def test_start_initializes_progress_at_zero(
 
     response = client.put(
         f"/api/books/{book_id}/reading-state",
-        json={"state": "started"},
+        json={"state": "started", "reading_date": TODAY},
         headers=auth_headers,
     )
 
@@ -42,7 +44,7 @@ def test_resume_preserves_progress_and_new_cycle_resets_it(
     ).json()["id"]
     client.put(
         f"/api/books/{book_id}/reading-state",
-        json={"state": "started"},
+        json={"state": "started", "reading_date": TODAY},
         headers=auth_headers,
     )
     response = client.post(
@@ -53,14 +55,14 @@ def test_resume_preserves_progress_and_new_cycle_resets_it(
     assert response.status_code == status.HTTP_200_OK
     response = client.put(
         f"/api/books/{book_id}/reading-state",
-        json={"state": previous_shelf},
+        json={"state": previous_shelf, "reading_date": TODAY},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = client.put(
         f"/api/books/{book_id}/reading-state",
-        json={"state": "started"},
+        json={"state": "started", "reading_date": TODAY},
         headers=auth_headers,
     )
 
@@ -81,7 +83,7 @@ def test_only_a_currently_reading_book_can_be_paused(
 
     response = client.put(
         f"/api/books/{book_id}/reading-state",
-        json={"state": "paused"},
+        json={"state": "paused", "reading_date": TODAY},
         headers=auth_headers,
     )
 
@@ -99,7 +101,7 @@ def test_pause_resume_and_abandon_move_the_single_reading_placement(
     for shelf in ("started", "paused", "started", "abandoned", "started"):
         response = client.put(
             f"/api/books/{book_id}/reading-state",
-            json={"state": shelf},
+            json={"state": shelf, "reading_date": TODAY},
             headers=auth_headers,
         )
         assert response.status_code == status.HTTP_200_OK
