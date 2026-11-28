@@ -7,7 +7,7 @@ const props = defineProps<{
   book: Book;
 }>();
 
-const shelf = computed(() => props.book.shelf);
+const shelf = computed(() => props.book.reading_state);
 
 const SHELF_LABELS: Record<ReadingShelf, string> = {
   [ReadingShelf.WANT_TO_READ]: "Want to read",

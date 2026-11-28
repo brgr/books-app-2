@@ -3,7 +3,7 @@ import { authenticate } from "../support/auth";
 
 // The API always returns a book together with its reading state.
 const readingState = {
-  shelf: "want_to_read",
+  reading_state: "want_to_read",
   started_at: null,
   finished_at: null,
   notes: null,

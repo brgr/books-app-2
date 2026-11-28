@@ -83,7 +83,7 @@ export interface Book {
   page_count: number | null;
   cover_image_url: string | null;
   cover_thumbnail_url: string | null;
-  shelf: ReadingShelf;
+  reading_state: ReadingShelf;
   started_at: ReadingDateValue | null;
   finished_at: ReadingDateValue | null;
   notes: string | null;

@@ -36,7 +36,7 @@ const book: Book = {
   page_count: null,
   cover_image_url: null,
   cover_thumbnail_url: null,
-  shelf: ReadingShelf.FINISHED,
+  reading_state: ReadingShelf.FINISHED,
   started_at: { value: "2026-09-01T00:00:00+02:00", precision: "day" },
   finished_at: { value: "2026-09-05T00:00:00+02:00", precision: "day" },
   notes: null,
@@ -90,7 +90,7 @@ describe("book detail", () => {
   ] as const)("passes recorded progress to the reading card: $expected", async ({ progress, expected }) => {
     vi.mocked(getBook).mockResolvedValue({
       ...book,
-      shelf: ReadingShelf.STARTED,
+      reading_state: ReadingShelf.STARTED,
       progress,
     });
 
@@ -104,7 +104,7 @@ describe("book detail", () => {
     vi.mocked(getBook).mockResolvedValue({
       ...book,
       page_count: 200,
-      shelf: ReadingShelf.STARTED,
+      reading_state: ReadingShelf.STARTED,
     });
 
     const wrapper = mountBook();

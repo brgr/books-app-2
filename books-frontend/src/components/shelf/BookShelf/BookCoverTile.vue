@@ -65,7 +65,7 @@ const progressPercent = computed<number | null>(() => {
 });
 
 const showBadge = computed(
-  () => props.showProgress && props.book.shelf === ReadingShelf.STARTED && progressPercent.value !== null,
+  () => props.showProgress && props.book.reading_state === ReadingShelf.STARTED && progressPercent.value !== null,
 );
 </script>
 

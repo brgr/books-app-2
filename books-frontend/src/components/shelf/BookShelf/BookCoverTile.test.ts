@@ -41,7 +41,7 @@ describe("BookCoverTile", () => {
         href: "/books/1",
         book: makeBook({
           page_count: 200,
-          shelf: ReadingShelf.STARTED,
+          reading_state: ReadingShelf.STARTED,
           progress: { unit: "page", value: 50 },
         }),
       },
@@ -56,7 +56,7 @@ describe("BookCoverTile", () => {
         showProgress: true,
         book: makeBook({
           page_count: 200,
-          shelf: ReadingShelf.STARTED,
+          reading_state: ReadingShelf.STARTED,
           progress: { unit: "page", value: 50 },
         }),
       },
@@ -73,7 +73,7 @@ describe("BookCoverTile", () => {
         showProgress: true,
         book: makeBook({
           page_count: 200,
-          shelf: ReadingShelf.WANT_TO_READ,
+          reading_state: ReadingShelf.WANT_TO_READ,
           progress: { unit: "page", value: 50 },
         }),
       },

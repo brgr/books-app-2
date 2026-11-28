@@ -103,7 +103,7 @@ def test_pause_resume_and_abandon_move_the_single_reading_placement(
             headers=auth_headers,
         )
         assert response.status_code == status.HTTP_200_OK
-        assert response.json()["shelf"] == shelf
+        assert response.json()["reading_state"] == shelf
 
     events = client.get(f"/api/books/{book_id}/events", headers=auth_headers).json()
     assert {event["event_type"] for event in events} >= {

@@ -15,7 +15,7 @@ def created_book(client, auth_headers, sample_book_data):
     return response.json()
 
 
-def test_set_shelf(client, auth_headers, created_book):
+def test_set_reading_state(client, auth_headers, created_book):
     """Test setting a shelf for a book."""
     book_id = created_book["id"]
 
@@ -27,7 +27,7 @@ def test_set_shelf(client, auth_headers, created_book):
 
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
-    assert data["shelf"] == "started"
+    assert data["reading_state"] == "started"
     assert data["id"] == book_id
     assert "started_at" in data
     assert data["started_at"] is not None
@@ -104,7 +104,7 @@ def test_update_shelf(client, auth_headers, created_book):
     )
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["shelf"] == "started"
+    assert response.json()["reading_state"] == "started"
 
 
 def test_set_finished_shelf(client, auth_headers, created_book):
@@ -136,12 +136,12 @@ def test_set_finished_shelf(client, auth_headers, created_book):
 
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
-    assert data["shelf"] == "finished"
+    assert data["reading_state"] == "finished"
     assert "finished_at" in data
     assert data["finished_at"] is not None
 
 
-def test_set_shelf_on_nonexistent_book(client, auth_headers):
+def test_set_reading_state_on_nonexistent_book(client, auth_headers):
     """Test setting a shelf on a book that doesn't exist."""
     response = client.put(
         "/api/books/99999/reading-state",
@@ -170,7 +170,7 @@ def test_book_list_includes_reading_state(client, auth_headers, sample_book_data
     books = response.json()["items"]
 
     book = next(b for b in books if b["id"] == book_id)
-    assert book["shelf"] == "started"
+    assert book["reading_state"] == "started"
 
 
 def test_get_book_includes_reading_state(client, auth_headers, created_book):
@@ -199,7 +199,7 @@ def test_get_book_includes_reading_state(client, auth_headers, created_book):
     assert response.status_code == status.HTTP_200_OK
     book = response.json()
 
-    assert book["shelf"] == "finished"
+    assert book["reading_state"] == "finished"
     assert book["notes"] == "Excellent!"
 
 
@@ -249,7 +249,7 @@ def test_set_and_clear_notes_without_touching_the_shelf(
         )
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["notes"] == (notes or None)
-        assert response.json()["shelf"] == "started"
+        assert response.json()["reading_state"] == "started"
 
     events = client.get(f"/api/books/{book_id}/events", headers=auth_headers).json()
     event_types = [event["event_type"] for event in events]
@@ -282,7 +282,7 @@ def test_set_started_with_custom_occurred_at(client, auth_headers, created_book)
     )
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
-    assert data["shelf"] == "started"
+    assert data["reading_state"] == "started"
     assert data["started_at"]["precision"] == "day"
     returned = datetime.fromisoformat(data["started_at"]["value"])
     if returned.tzinfo is None:
@@ -290,7 +290,7 @@ def test_set_started_with_custom_occurred_at(client, auth_headers, created_book)
     assert returned == backdated.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def test_set_shelf_accepts_partial_and_unknown_reading_dates(
+def test_set_reading_state_accepts_partial_and_unknown_reading_dates(
     client, auth_headers, created_book
 ):
     book_id = created_book["id"]
@@ -340,7 +340,7 @@ def test_set_finished_with_custom_occurred_at(client, auth_headers, created_book
     )
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
-    assert data["shelf"] == "finished"
+    assert data["reading_state"] == "finished"
     assert data["finished_at"]["precision"] == "day"
     returned = datetime.fromisoformat(data["finished_at"]["value"])
     if returned.tzinfo is None:

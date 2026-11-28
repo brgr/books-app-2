@@ -14,7 +14,7 @@ vi.mock("../../../api/books", () => ({
   addBookProgress: vi.fn(),
 }));
 
-const book = makeBook({ shelf: ReadingShelf.STARTED, progress: { unit: "page", value: 42 } });
+const book = makeBook({ reading_state: ReadingShelf.STARTED, progress: { unit: "page", value: 42 } });
 
 function makeProps(
   overrides: Partial<{

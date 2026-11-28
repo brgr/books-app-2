@@ -12,7 +12,7 @@ export function makeBook(overrides: Partial<Book> = {}): Book {
     page_count: null,
     cover_image_url: null,
     cover_thumbnail_url: null,
-    shelf: ReadingShelf.WANT_TO_READ,
+    reading_state: ReadingShelf.WANT_TO_READ,
     started_at: null,
     finished_at: null,
     notes: null,

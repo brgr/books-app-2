@@ -14,7 +14,7 @@ const props = defineProps<{
   book: Book;
 }>();
 
-const reading = computed(() => props.book.shelf === ReadingShelf.STARTED);
+const reading = computed(() => props.book.reading_state === ReadingShelf.STARTED);
 
 // A book without recorded progress starts at zero, counted in pages when we know how many it has
 const progress = computed<ReadingProgress>(
@@ -27,14 +27,14 @@ const progress = computed<ReadingProgress>(
     <BookReadingCard
       v-if="reading"
       :book-id="book.id"
-      :shelf="book.shelf"
+      :shelf="book.reading_state"
       :progress="progress"
       :page-count="book.page_count"
       :started-at="book.started_at"
       :finished-at="book.finished_at"
     />
 
-    <BookShelfButton v-else :book-id="book.id" :shelf="book.shelf" />
+    <BookShelfButton v-else :book-id="book.id" :shelf="book.reading_state" />
   </div>
 
   <div v-if="!reading" class="book-dates">

@@ -165,7 +165,7 @@ def build_progress(
 class BookResponse(BookBase):
     id: int
     cover_thumbnail_url: str | None = None
-    shelf: ReadingShelf
+    reading_state: ReadingShelf
     notes: str | None = None
     rating: float | None = None
     started_at: ReadingDateValue | None = None
@@ -176,7 +176,7 @@ class BookResponse(BookBase):
     def from_book(
         cls,
         book: Book,
-        shelf: ReadingShelf,
+        reading_state: ReadingShelf,
         started_at: ReadingDate | None,
         finished_at: ReadingDate | None,
     ) -> "BookResponse":
@@ -197,7 +197,7 @@ class BookResponse(BookBase):
             page_count=book.page_count,
             cover_image_url=book.cover_image_url,
             cover_thumbnail_url=book.cover_thumbnail_url,
-            shelf=shelf,
+            reading_state=reading_state,
             notes=book.notes,
             rating=book.rating,
             started_at=ReadingDateValue.from_domain(started_at) if started_at else None,
