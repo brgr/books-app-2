@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.book_events import build_book_response
 from app.models import (
     Book,
+    ReadingShelf,
     Shelf,
     ShelfKind,
     ShelfPlacement,
@@ -92,27 +93,13 @@ class ShelfService:
 
     def _ref(self, shelf: Shelf) -> str:
         if shelf.kind == ShelfKind.READING:
-            return str(
-                ReadingShelfRef(
-                    next(
-                        key
-                        for key in READING_SHELF_DISPLAY_NAMES
-                        if key.value == shelf.name
-                    )
-                )
-            )
+            return str(ReadingShelfRef(ReadingShelf(shelf.name)))
 
         return str(CustomShelfRef(shelf.id))
 
     def _to_response(self, shelf: Shelf, count: int | None = None) -> ShelfResponse:
         name = (
-            READING_SHELF_DISPLAY_NAMES[
-                next(
-                    key
-                    for key in READING_SHELF_DISPLAY_NAMES
-                    if key.value == shelf.name
-                )
-            ]
+            READING_SHELF_DISPLAY_NAMES[ReadingShelf(shelf.name)]
             if shelf.kind == ShelfKind.READING
             else shelf.name
         )
@@ -140,11 +127,7 @@ class ShelfService:
             int(shelf_id): int(book_count) for shelf_id, book_count in count_rows
         }
         reading = [s for s in shelves if s.kind == ShelfKind.READING]
-        reading.sort(
-            key=lambda s: list(READING_SHELF_DISPLAY_NAMES).index(
-                next(k for k in READING_SHELF_DISPLAY_NAMES if k.value == s.name)
-            )
-        )
+        reading.sort(key=lambda s: list(ReadingShelf).index(ReadingShelf(s.name)))
 
         return [
             self._to_response(s, counts.get(s.id, 0))

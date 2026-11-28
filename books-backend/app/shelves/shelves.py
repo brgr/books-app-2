@@ -18,7 +18,6 @@ READING_SHELF_DISPLAY_NAMES: dict[ReadingShelf, str] = {
     ReadingShelf.FINISHED: "Finished",
     ReadingShelf.ABANDONED: "Abandoned",
 }
-READING_SHELVES = tuple(READING_SHELF_DISPLAY_NAMES)
 
 
 def create_reading_shelves(db: Session, user_id: int) -> list[Shelf]:
@@ -29,7 +28,7 @@ def create_reading_shelves(db: Session, user_id: int) -> list[Shelf]:
     """
     shelves = [
         Shelf(user_id=user_id, kind=ShelfKind.READING, name=state.value)
-        for state in READING_SHELVES
+        for state in ReadingShelf
     ]
     db.add_all(shelves)
 
