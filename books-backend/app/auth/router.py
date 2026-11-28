@@ -1,12 +1,14 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.auth.security import (
     REFRESH_TOKEN_COOKIE,
+    AuthenticationError,
     authenticate_user,
     clear_auth_cookies,
     create_access_token,
@@ -31,6 +33,19 @@ from app.schemas import (
 router = APIRouter()
 
 
+async def authentication_error_handler(
+    _request: Request, exception: Exception
+) -> JSONResponse:
+    if not isinstance(exception, AuthenticationError):
+        raise exception
+
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": str(exception)},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 @router.post("/token", response_model=TokenResponse)
 def login(
     response: Response,
@@ -44,11 +59,7 @@ def login(
     """
     user = authenticate_user(db, form_data.username, form_data.password)
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise AuthenticationError("Incorrect username or password")
 
     username = str(user.username)
     access_token = create_access_token(username)
@@ -83,20 +94,12 @@ def exchange_refresh_token_for_new_access_token(
         refresh_token = payload.refresh_token
 
     if not refresh_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token required",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise AuthenticationError("Refresh token required")
 
     username = decode_refresh_token(refresh_token)
     user = db.query(User).filter(User.username == username).first()
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise AuthenticationError("Invalid refresh token")
 
     access_token = create_access_token(str(user.username))
     set_access_token_cookie(response, access_token)

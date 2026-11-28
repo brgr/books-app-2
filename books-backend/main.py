@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.auth import router as auth
+from app.auth.security import AuthenticationError
 from app.books import router as books
 from app.books.service import CoverDownloadError
 from app.config import settings
@@ -23,6 +24,7 @@ logging.basicConfig(
 app = FastAPI(title=settings.app_name, debug=settings.debug)
 
 # TODO: We should probably do this type of error handling for the other routes / domains too
+app.add_exception_handler(AuthenticationError, auth.authentication_error_handler)
 app.add_exception_handler(ShelfError, shelves.shelf_error_handler)
 app.add_exception_handler(ReadingError, reading.reading_error_handler)
 app.add_exception_handler(CoverDownloadError, books.cover_download_error_handler)
