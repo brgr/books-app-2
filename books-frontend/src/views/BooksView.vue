@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import type { ShelfRef } from "../api/types";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
 import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
 import NavigationBar from "../components/navigation/NavigationBar.vue";
 import GoToTopButton from "../components/ui/GoToTopButton.vue";
 import { provideLibraryPage } from "../composables/useLibraryPage";
+import { useShelves } from "../composables/useShelves";
 
 const props = defineProps<{ shelf?: string }>();
 
@@ -22,6 +24,9 @@ const shelfFilter = computed<"to-read" | "finished" | "abandoned">(() => {
 });
 
 const { allShelvesEmpty } = provideLibraryPage({ searchQuery });
+
+const { data: shelves } = useShelves();
+const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shelf)?.display_name ?? null;
 </script>
 
 <template>
@@ -41,12 +46,12 @@ const { allShelvesEmpty } = provideLibraryPage({ searchQuery });
         <template v-if="shelfFilter === 'to-read'">
           <!-- Books in progress load as a single page of up to 100: more than a user realistically
                reads at once. Worth revisiting if that ever stops holding. -->
-          <BookShelf shelf="reading:started" title="Reading now" show-progress />
-          <BookShelf shelf="reading:paused" title="Paused Books" collapsible />
-          <BookShelf shelf="reading:want_to_read" title="Want to read" paginated />
+          <BookShelf shelf="reading:started" :title="shelfName('reading:started')" show-progress />
+          <BookShelf shelf="reading:paused" :title="shelfName('reading:paused')" collapsible />
+          <BookShelf shelf="reading:want_to_read" :title="shelfName('reading:want_to_read')" paginated />
         </template>
         <BookShelf v-else-if="shelfFilter === 'finished'" shelf="reading:finished" paginated />
-        <BookShelf v-else shelf="reading:abandoned" title="Abandoned Books" paginated />
+        <BookShelf v-else shelf="reading:abandoned" :title="shelfName('reading:abandoned')" paginated />
       </div>
     </div>
     <GoToTopButton />
