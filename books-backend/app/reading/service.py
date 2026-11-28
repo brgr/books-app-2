@@ -113,7 +113,6 @@ class ReadingService:
             ),
         )
 
-    # TODO: This will probably change in the future, when we actually support imprecise reading dates in the frontend
     # TODO: Should it really be possible that this is "None"?
     @staticmethod
     def _reading_date_from_input(value: ReadingDateValue | None) -> ReadingDate:
