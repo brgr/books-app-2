@@ -187,17 +187,12 @@ class ShelfService:
 
     @staticmethod
     def _ensure_name_is_not_reserved(name: str) -> None:
-        # For now, we simply create a list of reserved names here
-        reserved_shelf_names = [
+        reserved_shelf_names = {
             n.casefold() for n in READING_SHELF_DISPLAY_NAMES.values()
-        ]
-        reserved_shelf_names.append("paused books".casefold())
-        reserved_shelf_names.append("abandoned books".casefold())
+        }
 
         if name.casefold() in reserved_shelf_names:
-            raise CustomShelfNameTakenError(
-                f"'{name}' is reserved for the paused reading shelf"
-            )
+            raise CustomShelfNameTakenError(f"'{name}' is the name of a reading shelf")
 
     def _get_library_book(self, book_id: int) -> Book | None:
         return self.db.query(Book).filter_by(user_id=self._user_id, id=book_id).first()
