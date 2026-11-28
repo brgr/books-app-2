@@ -144,13 +144,17 @@ async def search_cover_images(
     return results
 
 
-class GoogleBooksRateLimitError(Exception):
+class GoogleBooksError(Exception):
+    """Base for errors from the Google Books API."""
+
+
+class GoogleBooksRateLimitError(GoogleBooksError):
     def __init__(self, retry_after: str | None = None):
         self.retry_after = retry_after
         super().__init__("Google Books API rate limit exceeded")
 
 
-class GoogleBooksSearchError(Exception):
+class GoogleBooksSearchError(GoogleBooksError):
     """The upstream search failed; this is not an empty result set."""
 
     def __init__(self, *, transient: bool = True):

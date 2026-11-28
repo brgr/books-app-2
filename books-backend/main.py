@@ -8,6 +8,7 @@ from app.auth import router as auth
 from app.books import router as books
 from app.books.service import CoverDownloadError
 from app.config import settings
+from app.google_books import GoogleBooksError
 from app.imports import router as imports
 from app.reading import router as reading
 from app.reading.service import ReadingError
@@ -25,6 +26,7 @@ app = FastAPI(title=settings.app_name, debug=settings.debug)
 app.add_exception_handler(ShelfError, shelves.shelf_error_handler)
 app.add_exception_handler(ReadingError, reading.reading_error_handler)
 app.add_exception_handler(CoverDownloadError, books.cover_download_error_handler)
+app.add_exception_handler(GoogleBooksError, books.google_books_error_handler)
 
 
 @app.middleware("http")

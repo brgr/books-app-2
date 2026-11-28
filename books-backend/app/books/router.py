@@ -48,6 +48,36 @@ async def cover_download_error_handler(
     )
 
 
+async def google_books_error_handler(
+    _request: Request, exception: Exception
+) -> JSONResponse:
+    match exception:
+        case GoogleBooksRateLimitError(retry_after=retry_after):
+            return JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                content={
+                    "detail": "Google Books rate limit exceeded. Please try again later."
+                },
+                headers={"Retry-After": retry_after} if retry_after else None,
+            )
+        case GoogleBooksSearchError(transient=True):
+            return JSONResponse(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                content={
+                    "detail": "Google Books is temporarily unavailable. Please try again."
+                },
+            )
+        case GoogleBooksSearchError():
+            return JSONResponse(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                content={
+                    "detail": "Google Books search failed. Please try again later."
+                },
+            )
+        case _:
+            raise exception
+
+
 def get_book_service(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
@@ -66,32 +96,7 @@ async def search_books(
             detail="Search query cannot be empty",
         )
 
-    try:
-        results = await search_google_books(q)
-    except GoogleBooksRateLimitError as e:
-        headers = {}
-        if e.retry_after:
-            headers["Retry-After"] = e.retry_after
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=("Google Books rate limit exceeded. Please try again later."),
-            headers=headers,
-        ) from e
-    except GoogleBooksSearchError as e:
-        raise HTTPException(
-            status_code=(
-                status.HTTP_503_SERVICE_UNAVAILABLE
-                if e.transient
-                else status.HTTP_502_BAD_GATEWAY
-            ),
-            detail=(
-                "Google Books is temporarily unavailable. Please try again."
-                if e.transient
-                else "Google Books search failed. Please try again later."
-            ),
-        ) from e
-
-    return results
+    return await search_google_books(q)
 
 
 @router.get("/books/search-covers", response_model=list[CoverSearchResult])
@@ -107,17 +112,7 @@ async def search_covers(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Provide at least one of title, author, or isbn",
         )
-    try:
-        return await search_cover_images(title=title, author=author, isbn=isbn)
-    except GoogleBooksRateLimitError as e:
-        headers = {}
-        if e.retry_after:
-            headers["Retry-After"] = e.retry_after
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Google Books rate limit exceeded.",
-            headers=headers,
-        ) from e
+    return await search_cover_images(title=title, author=author, isbn=isbn)
 
 
 @router.get("/books/cover-preview")
