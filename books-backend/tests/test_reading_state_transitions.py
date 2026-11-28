@@ -112,3 +112,33 @@ def test_pause_resume_and_abandon_move_the_single_reading_placement(
         "resumed_reading",
         "abandoned_reading",
     }
+
+
+def test_pause_resume_and_abandon_record_the_stated_date(
+    client, auth_headers, sample_book_data
+):
+    book_id = client.post(
+        "/api/books", json=sample_book_data, headers=auth_headers
+    ).json()["id"]
+    april = {"value": "2026-04-01T00:00:00", "precision": "month"}
+
+    for shelf in ("started", "paused", "started", "abandoned"):
+        response = client.put(
+            f"/api/books/{book_id}/reading-state",
+            json={"state": shelf, "reading_date": april},
+            headers=auth_headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+
+    events = client.get(f"/api/books/{book_id}/events", headers=auth_headers).json()
+    reading_dates = {
+        event["event_type"]: event["reading_date"]
+        for event in events
+        if event["event_type"]
+        in {"paused_reading", "resumed_reading", "abandoned_reading"}
+    }
+    assert reading_dates == {
+        "paused_reading": april,
+        "resumed_reading": april,
+        "abandoned_reading": april,
+    }

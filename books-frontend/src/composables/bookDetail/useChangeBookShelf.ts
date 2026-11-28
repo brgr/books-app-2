@@ -14,6 +14,8 @@ export function useChangeBookShelf() {
     mutationFn: ({ bookId, shelf, readingDate }: ShelfChange) =>
       setReadingState(bookId, {
         state: shelf,
+        // Pause, resume, abandon and one-click changes are dated today, always as an exact day.
+        // In the future, we can allow the user to specify a date for these changes, but for now, we default to today.
         reading_date: readingDate ?? { value: localDayValue(new Date()), precision: ReadingDatePrecision.DAY },
       }),
     onSuccess: async (book, { bookId }) => {

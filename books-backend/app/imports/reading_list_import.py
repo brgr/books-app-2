@@ -254,7 +254,7 @@ def import_reading_list_from_bytes(
                 db,
                 book_id,
                 BookEventCode.PAUSED_READING,
-                occurred_at=paused_at,
+                reading_date=_reading_date_or_unknown(paused_at),
             )
         if derived_shelf == ReadingShelf.FINISHED:
             record_finished_reading(
@@ -263,7 +263,13 @@ def import_reading_list_from_bytes(
                 reading_date=finished_at,
             )
         if derived_shelf == ReadingShelf.ABANDONED:
-            record_reading_event(db, book_id, BookEventCode.ABANDONED_READING)
+            # The export puts the date a book was given up in "Finished Reading"
+            record_reading_event(
+                db,
+                book_id,
+                BookEventCode.ABANDONED_READING,
+                reading_date=finished_at,
+            )
         if current_page is not None:
             record_progress_event(
                 db,

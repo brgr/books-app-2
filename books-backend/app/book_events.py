@@ -221,9 +221,9 @@ def record_reading_event(
     session: Session,
     book_id: int,
     code: BookEventCode,
-    occurred_at: datetime | None = None,
+    reading_date: ReadingDate,
 ) -> BookEvent:
-    """Append one of the pause/resume/abandon state events."""
+    """Append a pause, resume or abandon event with the user's stated reading date."""
     if code not in {
         BookEventCode.PAUSED_READING,
         BookEventCode.RESUMED_READING,
@@ -237,9 +237,17 @@ def record_reading_event(
     event = BookEvent(
         book_id=book_id,
         event_type_id=_get_event_type(session, code).id,
-        occurred_at=occurred_at or datetime.now(UTC),
+        occurred_at=datetime.now(UTC),
     )
     session.add(event)
+    session.flush()
+    session.add(
+        BookEventReadingDate(
+            event_id=event.id,
+            value=reading_date.value,
+            precision=reading_date.precision,
+        )
+    )
     session.flush()
 
     return event

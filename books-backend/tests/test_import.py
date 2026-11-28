@@ -209,6 +209,16 @@ def test_import_did_not_finish_takes_precedence_over_finished_date(
 
     book = db_session.query(Book).one()
     assert current_reading_shelf(db_session, book.id) == ReadingShelf.ABANDONED
+    abandon_event = (
+        db_session.query(BookEvent)
+        .join(BookEventType)
+        .filter(
+            BookEvent.book_id == book.id,
+            BookEventType.code == BookEventCode.ABANDONED_READING.value,
+        )
+        .one()
+    )
+    assert abandon_event.reading_date_entry.value.date() == date(2025, 2, 1)
 
 
 def test_import_status_started(client, auth_headers, db_session):
@@ -257,7 +267,8 @@ def test_import_status_paused(client, auth_headers, db_session):
         )
         .one()
     )
-    assert pause_event.occurred_at.date() == date(2025, 4, 1)
+    assert pause_event.reading_date_entry.value.date() == date(2025, 4, 1)
+    assert pause_event.reading_date_entry.precision == ReadingDatePrecision.DAY
 
 
 def test_import_preserves_month_precision_reading_date(

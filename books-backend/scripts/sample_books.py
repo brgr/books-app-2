@@ -38,8 +38,12 @@ def create_sample_books(
         if shelf == ReadingShelf.FINISHED:
             record_finished_reading(db, book.id, ReadingDate.unknown())
         elif shelf == ReadingShelf.PAUSED:
-            record_reading_event(db, book.id, BookEventCode.PAUSED_READING)
+            record_reading_event(
+                db, book.id, BookEventCode.PAUSED_READING, ReadingDate.unknown()
+            )
         elif shelf == ReadingShelf.ABANDONED:
-            record_reading_event(db, book.id, BookEventCode.ABANDONED_READING)
+            record_reading_event(
+                db, book.id, BookEventCode.ABANDONED_READING, ReadingDate.unknown()
+            )
 
         move_reading_shelf_placement(db, book, shelf)

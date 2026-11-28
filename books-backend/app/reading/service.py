@@ -154,16 +154,22 @@ class ReadingService:
         if source == ReadingShelf.WANT_TO_READ and target == ReadingShelf.STARTED:
             record_started_reading(self.db, book.id, reading_date)
         elif source == ReadingShelf.STARTED and target == ReadingShelf.PAUSED:
-            record_reading_event(self.db, book.id, BookEventCode.PAUSED_READING)
+            record_reading_event(
+                self.db, book.id, BookEventCode.PAUSED_READING, reading_date
+            )
         elif source == ReadingShelf.PAUSED and target == ReadingShelf.STARTED:
-            record_reading_event(self.db, book.id, BookEventCode.RESUMED_READING)
+            record_reading_event(
+                self.db, book.id, BookEventCode.RESUMED_READING, reading_date
+            )
         elif source == ReadingShelf.STARTED and target == ReadingShelf.FINISHED:
             record_finished_reading(self.db, book.id, reading_date)
         elif (
             source in {ReadingShelf.STARTED, ReadingShelf.PAUSED}
             and target == ReadingShelf.ABANDONED
         ):
-            record_reading_event(self.db, book.id, BookEventCode.ABANDONED_READING)
+            record_reading_event(
+                self.db, book.id, BookEventCode.ABANDONED_READING, reading_date
+            )
         elif (
             source in {ReadingShelf.FINISHED, ReadingShelf.ABANDONED}
             and target == ReadingShelf.STARTED
