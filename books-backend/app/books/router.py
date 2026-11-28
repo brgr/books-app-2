@@ -283,13 +283,7 @@ async def upload_book_cover(
             detail="Uploaded file is empty",
         )
 
-    try:
-        extension = CONTENT_TYPE_TO_EXT.get(file.content_type or "", file_extension)
-        cover_url, thumbnail_url = store_cover_image(content, extension)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save file: {e!s}",
-        ) from e
+    extension = CONTENT_TYPE_TO_EXT.get(file.content_type or "", file_extension)
+    cover_url, thumbnail_url = store_cover_image(content, extension)
 
     return service.set_cover(book, cover_url, thumbnail_url)
