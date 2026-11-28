@@ -28,8 +28,8 @@ from app.schemas import (
     BookProgressUpdate,
     BookRatingUpdate,
     BookResponse,
-    BookShelfUpdate,
     ReadingDateValue,
+    ReadingStateUpdate,
 )
 
 
@@ -44,13 +44,15 @@ class ReadingService:
     # TODO: We should separate the API for reading and custom shelves. For custom shelves, we don't "set" a shelf,
     #  but we add or remove a book from that shelf. For reading, in the API, we might want to talk about
     #  reading state instead; and use a different API endpoint, even though the DB model differs only slightly.
-    def set_shelf(self, book: Book, shelf_data: BookShelfUpdate) -> BookResponse:
+    def set_reading_state(
+        self, book: Book, state_data: ReadingStateUpdate
+    ) -> BookResponse:
         previous = current_reading_shelf(self.db, book.id)
-        reading_date = self._reading_date_from_input(shelf_data.reading_date)
-        self._apply_transition(book, previous, shelf_data.shelf, reading_date)
+        reading_date = self._reading_date_from_input(state_data.reading_date)
+        self._apply_transition(book, previous, state_data.state, reading_date)
 
-        if shelf_data.shelf != previous:
-            move_reading_shelf_placement(self.db, book, shelf_data.shelf)
+        if state_data.state != previous:
+            move_reading_shelf_placement(self.db, book, state_data.state)
 
         project_reading_progress(self.db, book)
         self.db.commit()

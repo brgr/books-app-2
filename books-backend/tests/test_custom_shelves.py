@@ -215,7 +215,7 @@ def test_reading_shelf_membership_is_derived_not_assigned(
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
-    assert "/shelf" in response.json()["detail"]
+    assert "/reading-state" in response.json()["detail"]
 
     response = client.delete(
         f"/api/shelves/reading:want_to_read/books/{book_id}", headers=auth_headers

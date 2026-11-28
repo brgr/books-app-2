@@ -19,7 +19,7 @@ vi.mock("../api/books", () => ({
   getBookEvents: vi.fn(),
   setRating: vi.fn(),
   clearRating: vi.fn(),
-  setShelf: vi.fn(),
+  setReadingState: vi.fn(),
   setNotes: vi.fn(),
   addBookProgress: vi.fn(),
   createBook: vi.fn(),

@@ -13,7 +13,9 @@ def test_start_initializes_progress_at_zero(
     ).json()["id"]
 
     response = client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -39,7 +41,9 @@ def test_resume_preserves_progress_and_new_cycle_resets_it(
         "/api/books", json=sample_book_data, headers=auth_headers
     ).json()["id"]
     client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     response = client.post(
         f"/api/books/{book_id}/progress",
@@ -48,14 +52,16 @@ def test_resume_preserves_progress_and_new_cycle_resets_it(
     )
     assert response.status_code == status.HTTP_200_OK
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": previous_shelf},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": previous_shelf},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -74,8 +80,8 @@ def test_only_a_currently_reading_book_can_be_paused(
     ).json()["id"]
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "paused"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "paused"},
         headers=auth_headers,
     )
 
@@ -92,7 +98,9 @@ def test_pause_resume_and_abandon_move_the_single_reading_placement(
 
     for shelf in ("started", "paused", "started", "abandoned", "started"):
         response = client.put(
-            f"/api/books/{book_id}/shelf", json={"shelf": shelf}, headers=auth_headers
+            f"/api/books/{book_id}/reading-state",
+            json={"state": shelf},
+            headers=auth_headers,
         )
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["shelf"] == shelf

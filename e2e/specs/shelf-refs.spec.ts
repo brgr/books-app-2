@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { authenticate } from "../support/auth";
-import { createLibraryBook, setShelf } from "../support/api";
+import { createLibraryBook, setReadingState } from "../support/api";
 
 const STARTED_TITLE = "E2E Tagged Shelf Ref";
 
 test.beforeAll(async () => {
   const bookId = await createLibraryBook(STARTED_TITLE, "E2E Author");
-  await setShelf(bookId, "started");
+  await setReadingState(bookId, "started");
 });
 
 test("the reading shelf uses its tagged API ref", async ({ context, page }) => {

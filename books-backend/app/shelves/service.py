@@ -86,7 +86,7 @@ class ShelfService:
     def _custom_shelf(self, ref: ShelfRef) -> Shelf:
         if isinstance(ref, ReadingShelfRef):
             raise ReadingShelfError(
-                "Reading shelves cannot be changed; set a book's state via PUT /books/{book_id}/shelf."
+                "Reading shelves cannot be changed; set a book's state via PUT /books/{book_id}/reading-state."
             )
 
         return self.resolve(ref)

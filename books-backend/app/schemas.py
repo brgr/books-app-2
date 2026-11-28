@@ -107,12 +107,12 @@ class ReadingDateValue(BaseModel):
         return cls(value=reading_date.value, precision=reading_date.precision)
 
 
-class BookShelfUpdate(BaseModel):
-    """Schema for updating just the shelf via PUT endpoint."""
+class ReadingStateUpdate(BaseModel):
+    """Move a book to another reading state, optionally with the date it happened."""
 
     model_config = ConfigDict(extra="forbid")
 
-    shelf: ReadingShelf
+    state: ReadingShelf
     reading_date: ReadingDateValue | None = None
 
 

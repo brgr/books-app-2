@@ -121,8 +121,8 @@ export interface BookUpdate {
   cover_image_url?: string;
 }
 
-export interface BookShelfUpdate {
-  shelf: ReadingShelf;
+export interface ReadingStateUpdate {
+  state: ReadingShelf;
   reading_date?: ReadingDateValue;
 }
 

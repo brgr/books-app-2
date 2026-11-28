@@ -22,15 +22,15 @@ def test_books_export_sorted_by_id(client, auth_headers, sample_book_data, test_
         notes = f"Note for {book['title']}"
         if new_shelf == "finished":
             start_response = client.put(
-                f"/api/books/{book['id']}/shelf",
-                json={"shelf": "started"},
+                f"/api/books/{book['id']}/reading-state",
+                json={"state": "started"},
                 headers=auth_headers,
             )
             assert start_response.status_code == status.HTTP_200_OK
 
         response = client.put(
-            f"/api/books/{book['id']}/shelf",
-            json={"shelf": new_shelf},
+            f"/api/books/{book['id']}/reading-state",
+            json={"state": new_shelf},
             headers=auth_headers,
         )
         assert response.status_code == status.HTTP_200_OK

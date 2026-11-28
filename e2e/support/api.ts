@@ -45,22 +45,22 @@ export async function createLibraryBook(
 }
 
 /**
- * Move a library book to a reading shelf (`PUT /books/:id/shelf`).
+ * Move a library book to another reading state (`PUT /books/:id/reading-state`).
  */
-export async function setShelf(
+export async function setReadingState(
   bookId: number,
-  shelf: ReadingShelf,
+  state: ReadingShelf,
 ): Promise<void> {
   const api = await backendClient();
 
   try {
-    const response = await api.put(`/api/books/${bookId}/shelf`, {
-      data: { shelf },
+    const response = await api.put(`/api/books/${bookId}/reading-state`, {
+      data: { state },
     });
 
     if (!response.ok()) {
       throw new Error(
-        `Set shelf failed: ${response.status()} ${await response.text()}`,
+        `Set reading state failed: ${response.status()} ${await response.text()}`,
       );
     }
   } finally {

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/vue-query";
-import { setShelf } from "../../api/books";
+import { setReadingState } from "../../api/books";
 import { ReadingDatePrecision, type ReadingDateValue, type ReadingShelf } from "../../api/types";
 import { invalidateAfter } from "../../query/invalidate";
 import { localDayValue } from "../../utils/date";
@@ -12,8 +12,8 @@ export function useChangeBookShelf() {
 
   return useMutation({
     mutationFn: ({ bookId, shelf, readingDate }: ShelfChange) =>
-      setShelf(bookId, {
-        shelf,
+      setReadingState(bookId, {
+        state: shelf,
         reading_date: readingDate ?? { value: localDayValue(new Date()), precision: ReadingDatePrecision.DAY },
       }),
     onSuccess: async (book, { bookId }) => {

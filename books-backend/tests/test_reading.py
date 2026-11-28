@@ -20,8 +20,8 @@ def test_set_shelf(client, auth_headers, created_book):
     book_id = created_book["id"]
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "started"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
         headers=auth_headers,
     )
 
@@ -37,8 +37,8 @@ def test_set_and_clear_rating(client, auth_headers, created_book):
     book_id = created_book["id"]
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "want_to_read"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "want_to_read"},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
@@ -73,8 +73,8 @@ def test_set_and_clear_rating(client, auth_headers, created_book):
 @pytest.mark.parametrize("rating", [0, 0.25, 5.5])
 def test_set_rating_rejects_invalid_rating(client, auth_headers, created_book, rating):
     client.put(
-        f"/api/books/{created_book['id']}/shelf",
-        json={"shelf": "want_to_read"},
+        f"/api/books/{created_book['id']}/reading-state",
+        json={"state": "want_to_read"},
         headers=auth_headers,
     )
     response = client.put(
@@ -91,15 +91,15 @@ def test_update_shelf(client, auth_headers, created_book):
 
     # Set the initial shelf
     client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "want_to_read"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "want_to_read"},
         headers=auth_headers,
     )
 
     # Update to started
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "started"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
         headers=auth_headers,
     )
 
@@ -113,8 +113,8 @@ def test_set_finished_shelf(client, auth_headers, created_book):
 
     # Attempting to finish without starting should fail
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "finished"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "finished"},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -122,13 +122,15 @@ def test_set_finished_shelf(client, auth_headers, created_book):
 
     # Start then finish
     response = client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "finished"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "finished"},
         headers=auth_headers,
     )
 
@@ -142,7 +144,9 @@ def test_set_finished_shelf(client, auth_headers, created_book):
 def test_set_shelf_on_nonexistent_book(client, auth_headers):
     """Test setting a shelf on a book that doesn't exist."""
     response = client.put(
-        "/api/books/99999/shelf", json={"shelf": "started"}, headers=auth_headers
+        "/api/books/99999/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
@@ -155,7 +159,9 @@ def test_book_list_includes_reading_state(client, auth_headers, sample_book_data
 
     # Put it on a shelf
     client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
 
     # List books
@@ -173,10 +179,14 @@ def test_get_book_includes_reading_state(client, auth_headers, created_book):
 
     # Put it on a shelf
     client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "finished"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "finished"},
+        headers=auth_headers,
     )
     client.put(
         f"/api/books/{book_id}/notes",
@@ -197,13 +207,15 @@ def test_cannot_revert_to_want_after_start(client, auth_headers, created_book):
     book_id = created_book["id"]
 
     response = client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "want_to_read"},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "want_to_read"},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -215,7 +227,9 @@ def test_shelf_endpoints_require_auth(client, created_book):
     book_id = created_book["id"]
 
     client.cookies.clear()
-    response = client.put(f"/api/books/{book_id}/shelf", json={"shelf": "started"})
+    response = client.put(
+        f"/api/books/{book_id}/reading-state", json={"state": "started"}
+    )
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
@@ -224,7 +238,9 @@ def test_set_and_clear_notes_without_touching_the_shelf(
 ):
     book_id = created_book["id"]
     client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
 
     for notes in ["First note", "Updated note", "Updated note", ""]:
@@ -260,8 +276,8 @@ def test_set_started_with_custom_occurred_at(client, auth_headers, created_book)
     backdated = datetime(2026, 1, 15, 12, 0, 0, tzinfo=UTC)
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "started", "reading_date": full_reading_date(backdated)},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started", "reading_date": full_reading_date(backdated)},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
@@ -280,9 +296,9 @@ def test_set_shelf_accepts_partial_and_unknown_reading_dates(
     book_id = created_book["id"]
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
+        f"/api/books/{book_id}/reading-state",
         json={
-            "shelf": "started",
+            "state": "started",
             "reading_date": {"value": "2026-04-18T12:00:00Z", "precision": "month"},
         },
         headers=auth_headers,
@@ -294,9 +310,9 @@ def test_set_shelf_accepts_partial_and_unknown_reading_dates(
     }
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
+        f"/api/books/{book_id}/reading-state",
         json={
-            "shelf": "finished",
+            "state": "finished",
             "reading_date": {"value": None, "precision": "unknown"},
         },
         headers=auth_headers,
@@ -311,15 +327,15 @@ def test_set_finished_with_custom_occurred_at(client, auth_headers, created_book
     finished_at = datetime(2026, 2, 1, 12, 0, 0, tzinfo=UTC)
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "started", "reading_date": full_reading_date(started_at)},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started", "reading_date": full_reading_date(started_at)},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "finished", "reading_date": full_reading_date(finished_at)},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "finished", "reading_date": full_reading_date(finished_at)},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
@@ -340,16 +356,16 @@ def test_finish_can_precede_start_reading_date(client, auth_headers, created_boo
     invalid_finished_at = datetime(2026, 1, 9, 12, 0, 0, tzinfo=UTC)
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "started", "reading_date": full_reading_date(started_at)},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started", "reading_date": full_reading_date(started_at)},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
+        f"/api/books/{book_id}/reading-state",
         json={
-            "shelf": "finished",
+            "state": "finished",
             "reading_date": full_reading_date(invalid_finished_at),
         },
         headers=auth_headers,
@@ -364,8 +380,8 @@ def test_occurred_at_cannot_be_in_the_future(client, auth_headers, created_book)
     future = datetime.now(UTC) + timedelta(days=2)
 
     response = client.put(
-        f"/api/books/{book_id}/shelf",
-        json={"shelf": "started", "reading_date": full_reading_date(future)},
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started", "reading_date": full_reading_date(future)},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -376,7 +392,9 @@ def test_progress_clamps_to_page_count(client, auth_headers, created_book):
     book_id = created_book["id"]
 
     response = client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 
@@ -405,7 +423,9 @@ def test_progress_clamps_to_page_count(client, auth_headers, created_book):
 
 def _start_reading(client, auth_headers, book_id):
     response = client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
 

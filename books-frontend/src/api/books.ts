@@ -9,10 +9,10 @@ import type {
   ImportRecord,
   ImportResult,
   PaginatedBooks,
+  ReadingStateUpdate,
   Shelf,
   ShelfRef,
   ShelfReorderRequest,
-  BookShelfUpdate,
 } from "./types";
 import { parseShelfRef } from "./types";
 
@@ -82,8 +82,8 @@ export async function deleteAllBooks(): Promise<void> {
   await apiClient.delete("/books");
 }
 
-export async function setShelf(bookId: number, data: BookShelfUpdate): Promise<Book> {
-  const response = await apiClient.put<Book>(`/books/${bookId}/shelf`, data);
+export async function setReadingState(bookId: number, data: ReadingStateUpdate): Promise<Book> {
+  const response = await apiClient.put<Book>(`/books/${bookId}/reading-state`, data);
   return response.data;
 }
 

@@ -233,7 +233,9 @@ def test_delete_all_books_cascades_to_events(
     book_id = resp.json()["id"]
 
     resp = client.put(
-        f"/api/books/{book_id}/shelf", json={"shelf": "started"}, headers=auth_headers
+        f"/api/books/{book_id}/reading-state",
+        json={"state": "started"},
+        headers=auth_headers,
     )
     assert resp.status_code == status.HTTP_200_OK
 

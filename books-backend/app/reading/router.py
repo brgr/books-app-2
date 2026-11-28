@@ -14,7 +14,7 @@ from app.schemas import (
     BookProgressUpdate,
     BookRatingUpdate,
     BookResponse,
-    BookShelfUpdate,
+    ReadingStateUpdate,
     build_book_event_response,
 )
 
@@ -36,14 +36,14 @@ def get_reading_service(db: Annotated[Session, Depends(get_db)]) -> ReadingServi
     return ReadingService(db)
 
 
-@router.put("/books/{book_id}/shelf", response_model=BookResponse)
-def set_shelf(
-    shelf_data: BookShelfUpdate,
+@router.put("/books/{book_id}/reading-state", response_model=BookResponse)
+def set_reading_state(
+    state_data: ReadingStateUpdate,
     book: Annotated[Book, Depends(get_library_book)],
     service: Annotated[ReadingService, Depends(get_reading_service)],
 ):
-    """Set or update the shelf for a book in the current user's library."""
-    return service.set_shelf(book, shelf_data)
+    """Move a book in the current user's library to another reading state."""
+    return service.set_reading_state(book, state_data)
 
 
 @router.put("/books/{book_id}/notes", response_model=BookResponse)
