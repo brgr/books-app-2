@@ -11,6 +11,7 @@ from app.books.service import CoverDownloadError
 from app.config import settings
 from app.google_books import GoogleBooksError
 from app.imports import router as imports
+from app.imports.reading_list_import import ImportReadingListError
 from app.reading import router as reading
 from app.reading.service import ReadingError
 from app.shelves import router as shelves
@@ -29,6 +30,7 @@ app.add_exception_handler(ShelfError, shelves.shelf_error_handler)
 app.add_exception_handler(ReadingError, reading.reading_error_handler)
 app.add_exception_handler(CoverDownloadError, books.cover_download_error_handler)
 app.add_exception_handler(GoogleBooksError, books.google_books_error_handler)
+app.add_exception_handler(ImportReadingListError, imports.import_error_handler)
 
 
 @app.middleware("http")
