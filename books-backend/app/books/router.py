@@ -1,13 +1,13 @@
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from app.auth.security import get_current_user
 from app.books.dependencies import get_library_book
-from app.books.service import BookService
+from app.books.service import BookService, CoverDownloadError
 from app.covers.cover_upgrade import get_job
 from app.covers.image_utils import (
     CONTENT_TYPE_TO_EXT,
@@ -34,6 +34,18 @@ from app.schemas import (
 )
 
 router = APIRouter()
+
+
+async def cover_download_error_handler(
+    _request: Request, exception: Exception
+) -> JSONResponse:
+    if not isinstance(exception, CoverDownloadError):
+        raise exception
+
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": str(exception)},
+    )
 
 
 def get_book_service(

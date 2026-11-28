@@ -1,6 +1,5 @@
 """Orchestration layer for book operations."""
 
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.book_events import (
@@ -13,6 +12,10 @@ from app.covers.cover_upgrade import CoverUpgradeJob, start_job
 from app.covers.image_utils import download_cover_image
 from app.models import Book, User
 from app.schemas import BookCreate, BookResponse, BookUpdate
+
+
+class CoverDownloadError(Exception):
+    """A cover image URL could not be downloaded as a valid image."""
 
 
 # noinspection bad-argument-type
@@ -62,9 +65,8 @@ class BookService:
                 # We found an URL that looks like a remote image, but we couldn't download it (in this case, it was
                 # a book cover URL from Athesia). Before, it wouldn't give a useful error message, so this
                 # now should be a bit more helpful.
-                raise HTTPException(
-                    status_code=422,
-                    detail="Could not download a valid cover image from that URL. Try another image URL or upload a file.",
+                raise CoverDownloadError(
+                    "Could not download a valid cover image from that URL. Try another image URL or upload a file."
                 )
 
         book.apply_update(book_data)
