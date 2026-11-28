@@ -118,11 +118,8 @@ class ReadingService:
 
     # TODO: Should it really be possible that this is "None"?
     @staticmethod
-    def _reading_date_from_input(value: ReadingDateValue | None) -> ReadingDate:
-        """Use the requested reading date, defaulting to today's full date."""
-        if value is None:
-            return ReadingDate.from_datetime(datetime.now(UTC))
-
+    def _reading_date_from_input(value: ReadingDateValue) -> ReadingDate:
+        """Turn the requested reading date into a domain value, rejecting future dates."""
         reading_date = value.to_domain()
         if reading_date.value:
             date_value = reading_date.value

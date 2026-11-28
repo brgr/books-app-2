@@ -108,12 +108,12 @@ class ReadingDateValue(BaseModel):
 
 
 class ReadingStateUpdate(BaseModel):
-    """Move a book to another reading state, optionally with the date it happened."""
+    """Move a book to another reading state, with the date the user says it happened."""
 
     model_config = ConfigDict(extra="forbid")
 
     state: ReadingShelf
-    reading_date: ReadingDateValue | None = None
+    reading_date: ReadingDateValue
 
 
 class BookNotesUpdate(BaseModel):

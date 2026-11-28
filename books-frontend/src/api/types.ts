@@ -123,7 +123,7 @@ export interface BookUpdate {
 
 export interface ReadingStateUpdate {
   state: ReadingShelf;
-  reading_date?: ReadingDateValue;
+  reading_date: ReadingDateValue;
 }
 
 export interface GoogleBookResult {
