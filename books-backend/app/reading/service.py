@@ -33,6 +33,10 @@ from app.schemas import (
 )
 
 
+class ReadingError(Exception):
+    """The requested reading-state change is not allowed."""
+
+
 class ReadingService:
     def __init__(self, db: Session):
         self.db = db
@@ -100,7 +104,7 @@ class ReadingService:
 
     def add_progress(self, book: Book, progress: BookProgressUpdate) -> BookResponse:
         if current_reading_shelf(self.db, book.id) != ReadingShelf.STARTED:
-            raise ValueError("Cannot record progress before starting reading")
+            raise ReadingError("Cannot record progress before starting reading")
 
         return build_book_response(
             self.db,
@@ -127,7 +131,7 @@ class ReadingService:
             if date_value.tzinfo is None:
                 date_value = date_value.replace(tzinfo=UTC)
             if date_value > datetime.now(UTC):
-                raise ValueError("reading_date cannot be in the future")
+                raise ReadingError("reading_date cannot be in the future")
 
         return reading_date
 
@@ -141,12 +145,12 @@ class ReadingService:
         if target == source:
             return
         if target == ReadingShelf.WANT_TO_READ:
-            raise ValueError(
+            raise ReadingError(
                 "Cannot revert to 'want_to_read' after reading has started"
             )
 
         if source == ReadingShelf.WANT_TO_READ and target == ReadingShelf.FINISHED:
-            raise ValueError("Cannot finish reading before starting")
+            raise ReadingError("Cannot finish reading before starting")
 
         if source == ReadingShelf.WANT_TO_READ and target == ReadingShelf.STARTED:
             record_started_reading(self.db, book.id, reading_date)
@@ -167,4 +171,4 @@ class ReadingService:
         ):
             record_started_reading(self.db, book.id, reading_date)
         else:
-            raise ValueError(f"Cannot move from '{source.value}' to '{target.value}'")
+            raise ReadingError(f"Cannot move from '{source.value}' to '{target.value}'")

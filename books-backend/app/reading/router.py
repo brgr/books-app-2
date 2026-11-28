@@ -1,12 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.books.dependencies import get_library_book
 from app.database import get_db
 from app.models import Book
-from app.reading.service import ReadingService
+from app.reading.service import ReadingError, ReadingService
 from app.schemas import (
     BookEventResponse,
     BookNotesUpdate,
@@ -20,6 +21,17 @@ from app.schemas import (
 router = APIRouter()
 
 
+async def reading_error_handler(
+    _request: Request, exception: Exception
+) -> JSONResponse:
+    if not isinstance(exception, ReadingError):
+        raise exception
+
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST, content={"detail": str(exception)}
+    )
+
+
 def get_reading_service(db: Annotated[Session, Depends(get_db)]) -> ReadingService:
     return ReadingService(db)
 
@@ -31,12 +43,7 @@ def set_shelf(
     service: Annotated[ReadingService, Depends(get_reading_service)],
 ):
     """Set or update the shelf for a book in the current user's library."""
-    try:
-        return service.set_shelf(book, shelf_data)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+    return service.set_shelf(book, shelf_data)
 
 
 @router.put("/books/{book_id}/notes", response_model=BookResponse)
@@ -84,9 +91,4 @@ def add_progress_event(
     service: Annotated[ReadingService, Depends(get_reading_service)],
 ):
     """Record a progress event for the current user."""
-    try:
-        return service.add_progress(book, progress)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+    return service.add_progress(book, progress)
