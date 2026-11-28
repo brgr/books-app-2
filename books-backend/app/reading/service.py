@@ -41,9 +41,6 @@ class ReadingService:
     def __init__(self, db: Session):
         self.db = db
 
-    # TODO: We should separate the API for reading and custom shelves. For custom shelves, we don't "set" a shelf,
-    #  but we add or remove a book from that shelf. For reading, in the API, we might want to talk about
-    #  reading state instead; and use a different API endpoint, even though the DB model differs only slightly.
     def set_reading_state(
         self, book: Book, state_data: ReadingStateUpdate
     ) -> BookResponse:
