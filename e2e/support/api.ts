@@ -46,9 +46,6 @@ export async function createLibraryBook(
 
 /**
  * Move a library book to a reading shelf (`PUT /books/:id/shelf`).
- *
- * Moving to "started" keeps the book's existing position in "To Read"; moving to "finished"
- * relocates it to the "Finished" shelf. This is the same endpoint the app calls.
  */
 export async function setShelf(
   bookId: number,
