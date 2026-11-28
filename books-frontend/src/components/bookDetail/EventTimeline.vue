@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { getBookEvents } from "../../api/books";
 import { BookEventType, type BookEvent } from "../../api/types";
 import { queryKeys } from "../../query/keys";
+import { formatReadingDate } from "../../utils/date";
 
 const props = defineProps<{
   bookId: number;
@@ -67,6 +68,15 @@ function formatTime(dateStr: string): string {
     minute: "2-digit",
   });
 }
+
+// Reading events show the date the user stated, other events the time they were recorded
+function eventDate(event: BookEvent): string {
+  if ("reading_date" in event) {
+    return formatReadingDate(event.reading_date);
+  }
+
+  return `${formatDate(event.occurred_at)} at ${formatTime(event.occurred_at)}`;
+}
 </script>
 
 <template>
@@ -78,7 +88,7 @@ function formatTime(dateStr: string): string {
         <div class="timeline-dot"></div>
         <div class="timeline-content">
           <div class="event-label">{{ formatEventType(event) }}</div>
-          <div class="event-date">{{ formatDate(event.occurred_at) }} at {{ formatTime(event.occurred_at) }}</div>
+          <div class="event-date">{{ eventDate(event) }}</div>
           <div v-if="eventDetail(event)" class="event-note">{{ eventDetail(event) }}</div>
         </div>
       </div>
