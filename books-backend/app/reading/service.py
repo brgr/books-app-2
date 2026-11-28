@@ -116,7 +116,6 @@ class ReadingService:
             ),
         )
 
-    # TODO: Should it really be possible that this is "None"?
     @staticmethod
     def _reading_date_from_input(value: ReadingDateValue) -> ReadingDate:
         """Turn the requested reading date into a domain value, rejecting future dates."""
