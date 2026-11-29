@@ -96,7 +96,8 @@ const { reobserve } = useInfiniteScroll(
       loadMore();
     }
   },
-  "1200px 0px",
+  // Starts loading the next page about three screens before the end of the loaded books
+  "300% 0px",
 );
 watch([isDragging, isSaving, isCollapsed], () => void nextTick(reobserve));
 
