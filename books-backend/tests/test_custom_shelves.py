@@ -253,6 +253,47 @@ def test_add_and_remove_books(client, auth_headers, sample_book_data):
     assert books["items"] == []
 
 
+def test_shelf_listing_shows_each_books_own_reading_state(
+    client, auth_headers, sample_book_data
+):
+    unread_id = _create_book(client, auth_headers, sample_book_data, "Unread", "1")
+    started_id = _create_book(client, auth_headers, sample_book_data, "Started", "2")
+    finished_id = _create_book(client, auth_headers, sample_book_data, "Finished", "3")
+    shelf_ref = _create_shelf(client, auth_headers, "Beach reads")
+
+    def set_reading_state(book_id, state, day):
+        response = client.put(
+            f"/api/books/{book_id}/reading-state",
+            json={"state": state, "reading_date": {"value": day, "precision": "day"}},
+            headers=auth_headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+
+    set_reading_state(started_id, "started", "2026-05-02T12:00:00Z")
+    set_reading_state(finished_id, "started", "2026-03-10T12:00:00Z")
+    set_reading_state(finished_id, "finished", "2026-04-20T12:00:00Z")
+    for book_id in (unread_id, started_id, finished_id):
+        client.post(
+            f"/api/shelves/{shelf_ref}/books",
+            json={"book_id": book_id},
+            headers=auth_headers,
+        )
+
+    books = client.get(f"/api/shelves/{shelf_ref}/books", headers=auth_headers).json()
+
+    def day(value):
+        return {"value": f"{value}T00:00:00", "precision": "day"}
+
+    assert {
+        item["id"]: (item["reading_state"], item["started_at"], item["finished_at"])
+        for item in books["items"]
+    } == {
+        unread_id: ("want_to_read", None, None),
+        started_id: ("started", day("2026-05-02"), None),
+        finished_id: ("finished", day("2026-03-10"), day("2026-04-20")),
+    }
+
+
 def test_adding_a_book_twice_is_idempotent(client, auth_headers, sample_book_data):
     book_id = _create_book(client, auth_headers, sample_book_data, "Twice", "1")
     shelf_ref = _create_shelf(client, auth_headers, "Beach reads")
