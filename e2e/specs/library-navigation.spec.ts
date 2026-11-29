@@ -236,6 +236,9 @@ for (const mode of ["list", "grid"] as const) {
       .locator(mode === "grid" ? ".grid-cover-link" : ".book-title-link")
       .nth(149);
     await link.scrollIntoViewIfNeeded();
+    // Getting close to the shelf's end can load another page
+    await page.waitForLoadState("networkidle");
+    const loadedBeforeLeaving = await items.count();
     const scroll = await pageScrollTop(page);
     await link.click();
 
@@ -246,7 +249,7 @@ for (const mode of ["list", "grid"] as const) {
 
     await page.getByRole("link", { name: "Back to shelf" }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(items).toHaveCount(200);
+    await expect(items).toHaveCount(loadedBeforeLeaving);
     await expect.poll(() => pageScrollTop(page)).toBe(scroll);
 
     // Browser Back/Forward restore the saved position
@@ -255,13 +258,13 @@ for (const mode of ["list", "grid"] as const) {
       page.getByRole("heading", { name: "Navigation book 150" }),
     ).toBeVisible();
     await page.goBack();
-    await expect(items).toHaveCount(200);
+    await expect(items).toHaveCount(loadedBeforeLeaving);
     await expect.poll(() => pageScrollTop(page)).toBe(scroll);
 
     // Root and the To Read URL are aliases of the same tab, so they share its position
     await page.getByRole("link", { name: "Finished", exact: true }).click();
     await page.getByRole("link", { name: "To Read", exact: true }).click();
-    await expect(items).toHaveCount(200);
+    await expect(items).toHaveCount(loadedBeforeLeaving);
     await expect.poll(() => pageScrollTop(page)).toBe(scroll);
   });
 }
