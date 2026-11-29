@@ -6,7 +6,7 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.book_events import build_book_response
+from app.book_events import build_book_responses
 from app.models import (
     Book,
     ReadingShelf,
@@ -224,10 +224,9 @@ class ShelfService:
         )
         total = query.count()
 
-        books = [
-            build_book_response(self.db, book)
-            for book in query.offset((page - 1) * page_size).limit(page_size).all()
-        ]
+        books = build_book_responses(
+            self.db, query.offset((page - 1) * page_size).limit(page_size).all()
+        )
 
         return books, total
 

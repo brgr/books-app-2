@@ -430,6 +430,23 @@ def current_reading_shelf(session: Session, book_id: int) -> ReadingShelf:
     return ReadingShelf(placement.shelf.name)
 
 
+def current_reading_shelves(
+    session: Session, book_ids: list[int]
+) -> dict[int, ReadingShelf]:
+    """Read the current state of several books from their reading-shelf placements, by book ID."""
+    rows = (
+        session.query(ShelfPlacement.book_id, Shelf.name)
+        .join(Shelf)
+        .filter(
+            ShelfPlacement.book_id.in_(book_ids),
+            Shelf.kind == ShelfKind.READING,
+        )
+        .all()
+    )
+
+    return {book_id: ReadingShelf(name) for book_id, name in rows}
+
+
 def move_reading_shelf_placement(
     session: Session, book: Book, state: ReadingShelf
 ) -> None:
@@ -491,22 +508,33 @@ def project_reading_progress(session: Session, book: Book) -> Book:
 
 
 def build_book_response(session: Session, book: Book) -> BookResponse:
-    """Assemble the response DTO for a book.
+    """Assemble the response DTO for a book (see ``build_book_responses``)."""
+    return build_book_responses(session, [book])[0]
+
+
+def build_book_responses(session: Session, books: list[Book]) -> list[BookResponse]:
+    """Assemble the response DTOs for several books, in the same order.
 
     Combines the persisted snapshot columns with the event-derived reading
     dates. This is the single seam that produces the read model; the ORM
     ``Book`` itself carries no date attributes.
     """
-    started_at, finished_at = derive_reading_date_values(session, book.id)
-    shelf = current_reading_shelf(session, book.id)
-    if (
-        shelf == ReadingShelf.STARTED
-        and book.current_page is None
-        and book.current_percent is None
-    ):
-        # Previously, progress could be None to mean no progress yet.
-        # That now means page 0 or 0%.
-        # For older books that still have None, we just project the reading progress here from the book events.
-        project_reading_progress(session, book)
+    reading_shelves = current_reading_shelves(session, [book.id for book in books])
 
-    return BookResponse.from_book(book, shelf, started_at, finished_at)
+    responses = []
+    for book in books:
+        started_at, finished_at = derive_reading_date_values(session, book.id)
+        shelf = reading_shelves[book.id]
+        if (
+            shelf == ReadingShelf.STARTED
+            and book.current_page is None
+            and book.current_percent is None
+        ):
+            # Previously, progress could be None to mean no progress yet.
+            # That now means page 0 or 0%.
+            # For older books that still have None, we just project the reading progress here from the book events.
+            project_reading_progress(session, book)
+
+        responses.append(BookResponse.from_book(book, shelf, started_at, finished_at))
+
+    return responses
