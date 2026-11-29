@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import (
     Book,
@@ -46,6 +46,27 @@ def _latest_event(
         .order_by(BookEvent.occurred_at.desc(), BookEvent.id.desc())
         .first()
     )
+
+
+def _latest_events(
+    session: Session, book_ids: list[int], code: BookEventCode
+) -> dict[int, BookEvent]:
+    """Return each book's latest event of ``code``, by book ID, with its reading date loaded."""
+    # noinspection PyTypeChecker
+    events = (
+        session.query(BookEvent)
+        .join(BookEventType, BookEvent.event_type_id == BookEventType.id)
+        .filter(BookEvent.book_id.in_(book_ids), BookEventType.code == code.value)
+        .options(joinedload(BookEvent.reading_date_entry))
+        .order_by(BookEvent.occurred_at.desc(), BookEvent.id.desc())
+        .all()
+    )
+
+    latest: dict[int, BookEvent] = {}
+    for event in events:
+        latest.setdefault(event.book_id, event)
+
+    return latest
 
 
 def _is_after(candidate: BookEvent, other: BookEvent | None) -> bool:
@@ -390,16 +411,30 @@ def derive_reading_date_values(
     session: Session, book_id: int
 ) -> tuple[ReadingDate | None, ReadingDate | None]:
     """Derive precise or partial reading dates."""
-    latest_start = _latest_event(session, book_id, BookEventCode.STARTED_READING)
-    latest_finish = _latest_event(session, book_id, BookEventCode.FINISHED_READING)
+    return derive_reading_date_values_for_books(session, [book_id])[book_id]
 
-    started_at = _reading_date_for_event(latest_start)
-    finished_at = (
-        _reading_date_for_event(latest_finish)
-        if latest_finish and _is_after(latest_finish, latest_start)
-        else None
-    )
-    return started_at, finished_at
+
+def derive_reading_date_values_for_books(
+    session: Session, book_ids: list[int]
+) -> dict[int, tuple[ReadingDate | None, ReadingDate | None]]:
+    """Derive the reading dates of several books, by book ID."""
+    latest_starts = _latest_events(session, book_ids, BookEventCode.STARTED_READING)
+    latest_finishes = _latest_events(session, book_ids, BookEventCode.FINISHED_READING)
+
+    dates = {}
+    for book_id in book_ids:
+        latest_start = latest_starts.get(book_id)
+        latest_finish = latest_finishes.get(book_id)
+
+        started_at = _reading_date_for_event(latest_start)
+        finished_at = (
+            _reading_date_for_event(latest_finish)
+            if latest_finish and _is_after(latest_finish, latest_start)
+            else None
+        )
+        dates[book_id] = (started_at, finished_at)
+
+    return dates
 
 
 def _reading_date_for_event(event: BookEvent | None) -> ReadingDate | None:
@@ -519,11 +554,13 @@ def build_book_responses(session: Session, books: list[Book]) -> list[BookRespon
     dates. This is the single seam that produces the read model; the ORM
     ``Book`` itself carries no date attributes.
     """
-    reading_shelves = current_reading_shelves(session, [book.id for book in books])
+    book_ids = [book.id for book in books]
+    reading_dates = derive_reading_date_values_for_books(session, book_ids)
+    reading_shelves = current_reading_shelves(session, book_ids)
 
     responses = []
     for book in books:
-        started_at, finished_at = derive_reading_date_values(session, book.id)
+        started_at, finished_at = reading_dates[book.id]
         shelf = reading_shelves[book.id]
         if (
             shelf == ReadingShelf.STARTED
