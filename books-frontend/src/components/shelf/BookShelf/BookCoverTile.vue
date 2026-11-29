@@ -151,6 +151,8 @@ const showBadge = computed(
   width: 100%;
   max-width: 100%;
   height: auto;
+  /* Holds a 2:3 space until the image loads, then takes on the cover's own proportions */
+  aspect-ratio: auto 2 / 3;
   border-radius: inherit;
   cursor: pointer;
   transition: box-shadow 0.2s ease;
