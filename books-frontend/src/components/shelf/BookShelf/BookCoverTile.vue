@@ -96,6 +96,7 @@ const showBadge = computed(
         :title="book.author ? book.title + ' by ' + book.author : book.title"
         class="grid-cover"
         loading="lazy"
+        decoding="async"
         draggable="false"
       />
       <div v-else class="grid-cover-placeholder" :title="book.author ? book.title + ' by ' + book.author : book.title">
