@@ -1,32 +1,17 @@
-import { computed, onBeforeUnmount, ref, type Ref } from "vue";
+import { onBeforeUnmount, type Ref } from "vue";
 import type { Book } from "../../api/types";
 import { swallowNextClick } from "../../utils/click";
 
 export interface ShelfDragOptions {
-  /**
-   * The very array being rendered: vuedraggable reorders it in place.
-   */
+  /** The books in the grid, in the order shown. */
   books: Ref<Book[]>;
-  /** Whether a picked-up book may be dragged. It can still be picked up when not. */
-  canDrag: Ref<boolean>;
   /** A finger rested on a book long enough to pick it up; `rect` is where the book sits on screen. */
   onPickUp: (bookId: number, rect: DOMRect) => void;
-  /** A book starts being dragged. */
-  onDragStart: () => void;
-  /** A book was dropped at `index` of `books`, away from where it was. */
-  onDrop: (index: number) => void;
-}
-
-/** The parts of a SortableJS `choose` event used here. */
-interface ChooseEvent {
-  item: HTMLElement;
-  oldIndex?: number;
-  originalEvent?: Event;
 }
 
 /**
- * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is picked up:
- * its context menu opens, and moving on drags the book.
+ * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is picked up
+ * and its context menu opens.
  */
 const longPressMs = 350;
 
@@ -35,17 +20,18 @@ const longPressMs = 350;
  */
 const longPressMoveThreshold = 10;
 
-/**
- * How far, in CSS pixels, a finger holding a book must move from where it first touched before the book starts to
- * drag. It is more than the hold itself allows: a finger that crept a little during the hold still has room to wobble.
- */
-const dragStartDistance = longPressMoveThreshold + 6;
-
-function isTouch(event: Event | undefined) {
-  if (!event) {
-    return false;
-  }
-  return "pointerType" in event ? event.pointerType === "touch" : "touches" in event;
+/** A touch on a book, from the first touch until the finger lets go. */
+interface Press {
+  book: Book;
+  tile: HTMLElement;
+  startX: number;
+  startY: number;
+  /**
+   * `pressing` until the hold completes: lifting the finger is still a tap, and moving it a scroll.
+   * `pickedUp` once the book is picked up: the finger no longer scrolls the page, and lifting it doesn't click.
+   */
+  state: "pressing" | "pickedUp";
+  timer: ReturnType<typeof setTimeout>;
 }
 
 function preventDefault(event: Event) {
@@ -55,91 +41,91 @@ function preventDefault(event: Event) {
 }
 
 /**
- * Reports when a book is picked up and where it is dropped.
+ * Picks up a book in the grid when a finger holds it.
  * It also swallows the click that letting go of such a book sends. Such a click must not open the book.
  *
- * On touch, holding a book picks it up, and moving drags it.
- * For both, SortableJS's drag delay decides when the hold has lasted long enough.
+ * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, canDrag, onPickUp, onDragStart, onDrop } = options;
+  const { books, onPickUp } = options;
 
-  const isDragging = ref(false);
+  let press: Press | null = null;
 
-  const dragOptions = computed(() => ({
-    animation: 150,
-    delay: longPressMs,
-    "delay-on-touch-only": true,
-    "touch-start-threshold": longPressMoveThreshold,
-    // SortableJS's own pointer-driven drag everywhere (phones get it anyway), as the browser's drag and drop would
-    // ignore the tolerance below
-    "force-fallback": true,
-    // On a shelf that can't be reordered, a held book never starts dragging. Disabling SortableJS instead would also
-    // take away the long press that opens the book's menu
-    "fallback-tolerance": canDrag.value ? dragStartDistance : Infinity,
-    "ghost-class": "grid-ghost",
-    "drag-class": "grid-drag",
-  }));
-
-  /**
-   * SortableJS chose a book. With a touch, that means the long press completed: the book is picked up until the finger
-   * lifts. With the mouse, it happens on every button press, which is no hold at all.
-   */
-  function handleChoose(event: ChooseEvent) {
-    if (!isTouch(event.originalEvent)) {
+  function onTouchStart(event: TouchEvent) {
+    endPress();
+    const touch = event.touches[0];
+    const tile = (event.target as Element | null)?.closest<HTMLElement>("[data-index]");
+    const book = books.value[Number(tile?.dataset.index)];
+    if (event.touches.length !== 1 || !touch || !tile || !book) {
       return;
     }
 
-    const book = event.oldIndex === undefined ? undefined : books.value[event.oldIndex];
-    if (!book) {
+    press = {
+      book,
+      tile,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      state: "pressing",
+      timer: setTimeout(pickUp, longPressMs),
+    };
+    // Not passive, so the page can be kept from scrolling once the book is picked up
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    document.addEventListener("touchend", onTouchEnd, { passive: false });
+    document.addEventListener("touchcancel", endPress);
+  }
+
+  function pickUp() {
+    if (press?.state !== "pressing") {
       return;
     }
 
-    // While the book is picked up, the finger moves the book (but not the page)
-    document.addEventListener("touchmove", preventDefault, { passive: false });
-    document.addEventListener("touchend", endHold, { passive: false });
-    document.addEventListener("touchcancel", endHold);
-
-    onPickUp(book.id, event.item.getBoundingClientRect());
+    press.state = "pickedUp";
+    onPickUp(press.book.id, press.tile.getBoundingClientRect());
   }
 
-  function endHold(event: TouchEvent) {
-    if (event.touches.length > 0) {
+  function onTouchMove(event: TouchEvent) {
+    const touch = event.touches[0];
+    if (!press || !touch) {
       return;
     }
 
-    // Lifting the finger would otherwise click whatever is under it now: the menu's backdrop, or the book
-    preventDefault(event);
-    swallowNextClick();
-    stopHoldListeners();
-  }
-
-  function stopHoldListeners() {
-    document.removeEventListener("touchmove", preventDefault);
-    document.removeEventListener("touchend", endHold);
-    document.removeEventListener("touchcancel", endHold);
-  }
-
-  onBeforeUnmount(stopHoldListeners);
-
-  function handleDragStart() {
-    isDragging.value = true;
-    onDragStart();
-  }
-
-  function handleDragEnd(event: { newIndex?: number; oldIndex?: number } | null) {
-    isDragging.value = false;
-    swallowNextClick();
-
-    if (!event || event.newIndex === undefined || event.oldIndex === undefined) {
-      return;
-    }
-    if (event.newIndex === event.oldIndex) {
+    if (press.state === "pickedUp") {
+      // While the book is picked up, the finger doesn't scroll the page
+      preventDefault(event);
       return;
     }
 
-    onDrop(event.newIndex);
+    // The finger moved on before the hold completed: a scroll, which the page goes ahead with
+    if (Math.hypot(touch.clientX - press.startX, touch.clientY - press.startY) > longPressMoveThreshold) {
+      endPress();
+    }
   }
 
-  return { isDragging, dragOptions, handleChoose, handleDragStart, handleDragEnd };
+  function onTouchEnd(event: TouchEvent) {
+    if (!press || event.touches.length > 0) {
+      return;
+    }
+
+    if (press.state === "pickedUp") {
+      // Lifting the finger would otherwise click whatever is under it now: the menu's backdrop, or the book
+      preventDefault(event);
+      swallowNextClick();
+    }
+    endPress();
+  }
+
+  function endPress() {
+    if (press) {
+      clearTimeout(press.timer);
+    }
+    press = null;
+
+    document.removeEventListener("touchmove", onTouchMove);
+    document.removeEventListener("touchend", onTouchEnd);
+    document.removeEventListener("touchcancel", endPress);
+  }
+
+  onBeforeUnmount(endPress);
+
+  return { onTouchStart };
 }

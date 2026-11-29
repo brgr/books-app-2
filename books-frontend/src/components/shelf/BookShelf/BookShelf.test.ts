@@ -230,6 +230,19 @@ describe("BookShelf", () => {
     expect(wrapper.findComponent({ name: "BookContextMenu" }).exists()).toBe(true);
   });
 
+  /** Sends a touch event from `target`: a finger at `x`/`y`, or none left for `touchend`. */
+  function touch(type: string, target: EventTarget, x = 0, y = 0) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [{ clientX: x, clientY: y }] });
+    target.dispatchEvent(event);
+  }
+
+  /** Waits out the long press that picks a book up. */
+  async function hold() {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await nextTick();
+  }
+
   it.each([
     { under: "the book", selector: ".grid-item:nth-child(2) a.grid-cover-link" },
     { under: "its lifted copy", selector: ".ctx-preview" },
@@ -239,17 +252,13 @@ describe("BookShelf", () => {
       const wrapper = mountShelf({ defaultViewMode: "grid" });
       await flush();
 
-      const item = wrapper.findAll(".grid-item")[1]!.element;
-      wrapper.findComponent({ name: "draggable" }).vm.$emit("choose", {
-        item,
-        oldIndex: 1,
-        originalEvent: { pointerType: "touch" },
-      });
-      await nextTick();
-      expect(wrapper.findComponent(BookContextMenu).props("anchor")).toEqual(item.getBoundingClientRect());
+      const tile = wrapper.findAll(".grid-item")[1]!.element;
+      touch("touchstart", tile.querySelector(".grid-cover-link")!);
+      await hold();
+      expect(wrapper.findComponent(BookContextMenu).props("anchor")).toEqual(tile.getBoundingClientRect());
       expect(document.querySelector(".ctx-preview")?.textContent).toContain("Europe");
 
-      document.dispatchEvent(new TouchEvent("touchend", { cancelable: true }));
+      touch("touchend", tile);
       (document.querySelector(selector) as HTMLElement).click();
       expect(push).not.toHaveBeenCalled();
     },
@@ -259,27 +268,21 @@ describe("BookShelf", () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
 
-    wrapper.findComponent({ name: "draggable" }).vm.$emit("choose", {
-      item: wrapper.findAll(".grid-item")[1]!.element,
-      oldIndex: 1,
-      originalEvent: { pointerType: "touch" },
-    });
-    await nextTick();
+    touch("touchstart", wrapper.findAll(".grid-cover-link")[1]!.element);
+    await hold();
     (document.querySelector(".ctx-preview") as HTMLElement).click();
 
     expect(push).toHaveBeenCalledWith({ name: "book-detail", params: { id: 2 }, query: { from: "/" } });
   });
 
-  it("leaves the menu closed when the mouse presses a book", async () => {
+  it("keeps the menu closed when the finger moves on before the hold completes", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
 
-    wrapper.findComponent({ name: "draggable" }).vm.$emit("choose", {
-      item: wrapper.findAll(".grid-item")[1]!.element,
-      oldIndex: 1,
-      originalEvent: { pointerType: "mouse" },
-    });
-    await nextTick();
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover);
+    touch("touchmove", cover, 0, 30);
+    await hold();
 
     expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
   });

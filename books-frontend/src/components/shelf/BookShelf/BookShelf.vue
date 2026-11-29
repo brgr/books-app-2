@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import draggable from "vuedraggable";
 import BookCard from "../BookCard/BookCard.vue";
 import BookContextMenu from "./BookContextMenu.vue";
 import BookCoverTile from "./BookCoverTile.vue";
@@ -72,24 +71,19 @@ function toggleCollapsed() {
   }
 }
 
-const { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, saveBookAt, moveBookToEdge } =
-  useShelfBooks(props);
+const { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBookToEdge } = useShelfBooks(props);
 
 const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
 
 const contextMenuBook = computed(() => books.value.find((book) => book.id === contextMenu.value.bookId) ?? null);
 
-const { isDragging, dragOptions, handleChoose, handleDragStart, handleDragEnd } = useShelfDrag({
+const { onTouchStart } = useShelfDrag({
   books,
-  canDrag: canReorder,
   onPickUp: (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
-  onDragStart: closeContextMenu,
-  onDrop: (index) => void saveBookAt(index),
 });
 
-// vuedraggable renders the grid's element
-const gridComponent = ref<{ $el: HTMLElement } | null>(null);
-const { style: gridStyle } = useGridLayout(computed(() => gridComponent.value?.$el ?? null));
+const gridEl = ref<HTMLElement | null>(null);
+const { style: gridStyle } = useGridLayout(gridEl);
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 
@@ -97,14 +91,14 @@ const sentinelEl = ref<HTMLElement | null>(null);
 const { reobserve } = useInfiniteScroll(
   sentinelEl,
   () => {
-    if (!isCollapsed.value && !isDragging.value && !isSaving.value && !error.value) {
+    if (!isCollapsed.value && !isSaving.value && !error.value) {
       loadMore();
     }
   },
   // Starts loading the next page about three screens before the end of the loaded books
   "300% 0px",
 );
-watch([isDragging, isSaving, isCollapsed], () => void nextTick(reobserve));
+watch([isSaving, isCollapsed], () => void nextTick(reobserve));
 
 // The observer only fires when the sentinel enters or leaves the view, so we re-observe to check a sentinel that stayed in view:
 // - after a new page renders, since the sentinel may still be in view
@@ -174,28 +168,24 @@ async function handleContextRemove() {
     </header>
 
     <div v-show="!isCollapsed" :id="contentId">
-      <draggable
+      <div
         v-if="books.length && viewMode === 'grid'"
-        ref="gridComponent"
+        ref="gridEl"
         class="books-container books-grid"
         :style="gridStyle"
-        :list="books"
-        item-key="id"
-        v-bind="dragOptions"
-        @choose="handleChoose"
-        @start="handleDragStart"
-        @end="handleDragEnd"
+        @touchstart.passive="onTouchStart"
       >
-        <template #item="{ element: book }">
-          <BookCoverTile
-            :book="book"
-            :href="router.resolve(detailRoute(book.id)).href"
-            :show-progress="showProgress"
-            @click="openBook"
-            @menu="openContextMenu"
-          />
-        </template>
-      </draggable>
+        <BookCoverTile
+          v-for="(book, index) in books"
+          :key="book.id"
+          :data-index="index"
+          :book="book"
+          :href="router.resolve(detailRoute(book.id)).href"
+          :show-progress="showProgress"
+          @click="openBook"
+          @menu="openContextMenu"
+        />
+      </div>
 
       <div v-else-if="books.length" class="books-container books-list">
         <div v-for="book in books" :key="book.id">
@@ -273,30 +263,6 @@ async function handleContextRemove() {
   padding-bottom: var(--spacing-sm);
   /* Make sure that covers on the left and right edge, when hovered, have their shadows visible */
   overflow: visible;
-}
-
-/* The book's place in the grid while it is dragged: where it will drop */
-/* vuedraggable applies these classes at runtime to slot content during drag. */
-/*noinspection CssUnusedSymbol*/
-.grid-ghost {
-  opacity: 0.2;
-}
-
-/* The copy following the finger or pointer (SortableJS makes it translucent inline) */
-/*noinspection CssUnusedSymbol*/
-.grid-drag {
-  opacity: 1 !important;
-}
-
-/*noinspection CssUnusedSymbol*/
-.books-grid :deep(.grid-drag .grid-cover-link) {
-  transform: scale(1.06);
-}
-
-/*noinspection CssUnusedSymbol*/
-.books-grid :deep(.grid-drag .grid-cover),
-.books-grid :deep(.grid-drag .grid-cover-placeholder) {
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
 .infinite-sentinel {
