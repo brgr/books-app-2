@@ -107,13 +107,18 @@ const showBadge = computed(
 </template>
 
 <style scoped>
+/* Every book gets a 2:3 cell, the shape of most covers, with its cover centred in it */
 .grid-item {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: center;
+  align-items: center;
   min-width: 0;
   width: 100%;
   max-width: 100%;
+  aspect-ratio: 2 / 3;
+  /* The cover is sized against the cell (cqw and cqh units) */
+  container-type: size;
   overflow: visible;
 }
 
@@ -124,7 +129,6 @@ const showBadge = computed(
   text-decoration: none;
   display: block;
   cursor: grab;
-  width: 100%;
   text-align: left;
   user-select: none;
   -webkit-user-select: none;
@@ -148,11 +152,13 @@ const showBadge = computed(
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
+/* As large as fits in the cell. A cover that isn't 2:3 leaves space at its sides or above and below */
 .grid-cover {
-  width: 100%;
-  max-width: 100%;
+  width: auto;
   height: auto;
-  /* Holds a 2:3 space until the image loads, then takes on the cover's own proportions */
+  max-width: 100cqw;
+  max-height: 100cqh;
+  /* Fills the cell until the image loads, then takes on the cover's own proportions */
   aspect-ratio: auto 2 / 3;
   border-radius: inherit;
   cursor: pointer;
@@ -171,9 +177,8 @@ const showBadge = computed(
 }
 
 .grid-cover-placeholder {
-  width: 100%;
-  max-width: 100%;
-  aspect-ratio: 2/3;
+  width: 100cqw;
+  height: 100cqh;
   display: flex;
   align-items: center;
   justify-content: center;
