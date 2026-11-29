@@ -12,6 +12,7 @@ import { useContextMenu } from "../../../composables/useContextMenu";
 import { useInfiniteScroll } from "../../../composables/useInfiniteScroll";
 import { useShelfBooks } from "../../../composables/shelf/useShelfBooks";
 import { useShelfDrag } from "../../../composables/shelf/useShelfDrag";
+import { useGridLayout } from "../../../composables/shelf/useGridLayout";
 import { useShelfViewMode, type ViewMode } from "../../../composables/shelf/useShelfViewMode";
 import { removeBookFromShelf } from "../../../api/books";
 import { invalidateAfter } from "../../../query/invalidate";
@@ -85,6 +86,10 @@ const { isDragging, dragOptions, handleChoose, handleDragStart, handleDragEnd } 
   onDragStart: closeContextMenu,
   onDrop: (index) => void saveBookAt(index),
 });
+
+// vuedraggable renders the grid's element
+const gridComponent = ref<{ $el: HTMLElement } | null>(null);
+const { style: gridStyle } = useGridLayout(computed(() => gridComponent.value?.$el ?? null));
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 
@@ -171,7 +176,9 @@ async function handleContextRemove() {
     <div v-show="!isCollapsed" :id="contentId">
       <draggable
         v-if="books.length && viewMode === 'grid'"
+        ref="gridComponent"
         class="books-container books-grid"
+        :style="gridStyle"
         :list="books"
         item-key="id"
         v-bind="dragOptions"
@@ -256,10 +263,9 @@ async function handleContextRemove() {
   flex-direction: column;
 }
 
+/* Its columns and gaps come from the grid's layout */
 .books-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 120px);
-  gap: 1.25rem;
   align-items: center;
   width: 100%;
   max-width: 100%;
@@ -267,13 +273,6 @@ async function handleContextRemove() {
   padding-bottom: var(--spacing-sm);
   /* Make sure that covers on the left and right edge, when hovered, have their shadows visible */
   overflow: visible;
-}
-
-@media (max-width: 480px) {
-  .books-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
 }
 
 /* The book's place in the grid while it is dragged: where it will drop */
