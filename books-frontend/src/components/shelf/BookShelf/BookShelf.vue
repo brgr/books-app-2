@@ -261,8 +261,11 @@ async function handleContextRemove() {
   align-items: center;
   width: 100%;
   max-width: 100%;
-  padding-top: 6px;
-  padding-bottom: var(--spacing-sm);
+  /* rowAt and indexAt (gridLayout.ts) work out where each row is by counting from the grid's top edge, so the first
+     row has to start right there. That's why the space above and below the grid is margin: padding would push the
+     rows down */
+  margin-top: 6px;
+  margin-bottom: var(--spacing-sm);
   /* Make sure that covers on the left and right edge, when hovered, have their shadows visible */
   overflow: visible;
 }
