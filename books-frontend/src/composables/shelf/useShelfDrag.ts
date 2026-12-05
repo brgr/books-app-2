@@ -23,7 +23,7 @@ const longPressMoveThreshold = 10;
 /**
  * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd lift the
  * book).
- * Lifting the finger at this point would result in a tap, moving it would result in a scroll, and keeping it
+ * Letting go at this point would result in a tap, moving the finger would result in a scroll, and keeping it
  * pressed would result in lifting the book.
  */
 interface OngoingPress {
@@ -119,7 +119,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
     }
 
     if (bookTilePress.lifted) {
-      // Lifting the finger would otherwise click whatever is under it now: the menu's backdrop, or the book
+      // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
     }

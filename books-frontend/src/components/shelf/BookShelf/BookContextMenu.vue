@@ -7,7 +7,7 @@ const props = defineProps<{
   x: number;
   y: number;
   /**
-   * The book a long press picked up. The page then dims, the `preview` slot shows the book lifted in place (tapping it
+   * The book a long press lifted. The page then dims, the `preview` slot shows the book lifted in place (tapping it
    * views the book), and the menu pops up below the book, or above it when there's no room below, instead of at
    * `x`/`y`, where the finger would cover it.
    */
@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
   -webkit-touch-callout: none;
 }
 
-/* Dims the page behind a book picked up by a long press. It is laid over the page rather than fixed to the screen:
+/* Dims the page behind a book lifted by a long press. It is laid over the page rather than fixed to the screen:
    Safari draws the page under its status bar and toolbar, but cuts fixed elements off at their edges */
 .ctx-dim {
   position: absolute;
