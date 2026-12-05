@@ -18,6 +18,12 @@ function pageScrollTop(page: Page) {
   );
 }
 
+function pageScrollHeight(page: Page) {
+  return page.evaluate(
+    () => document.querySelector(".page-scroller")?.scrollHeight ?? 0,
+  );
+}
+
 // A deterministic, multi-page library exercises navigation without importing hundreds of books.
 async function mockLibrary(page: Page, covers = false) {
   const books = Array.from({ length: 205 }, (_, index) => ({
@@ -228,17 +234,37 @@ for (const mode of ["list", "grid"] as const) {
       await page.getByRole("button", { name: "Grid view" }).click();
     }
 
-    const items = page.locator(mode === "grid" ? ".grid-item" : ".book-card");
+    // The book at `index` in the shelf, found by its place: the grid doesn't render every book
+    const bookAt = (index: number) =>
+      mode === "grid"
+        ? page.locator(`.grid-item[data-index="${index}"]`)
+        : page.locator(".book-card").nth(index);
     await page.locator(".infinite-sentinel").scrollIntoViewIfNeeded();
-    await expect(items).toHaveCount(200);
 
-    const link = page
-      .locator(mode === "grid" ? ".grid-cover-link" : ".book-title-link")
-      .nth(149);
+    // Book 150 is on the second page. The grid renders only the books near the screen: scroll down from the top until
+    // book 150 is among them
+    if (mode === "grid") {
+      await page.evaluate(() =>
+        document.querySelector(".page-scroller")?.scrollTo(0, 0),
+      );
+      await expect(async () => {
+        if ((await bookAt(149).count()) === 0) {
+          await page.evaluate(() =>
+            document.querySelector(".page-scroller")?.scrollBy(0, 1000),
+          );
+        }
+        await expect(bookAt(149)).toBeAttached({ timeout: 200 });
+      }).toPass();
+    }
+
+    const link = bookAt(149).locator(
+      mode === "grid" ? ".grid-cover-link" : ".book-title-link",
+    );
     await link.scrollIntoViewIfNeeded();
     // Getting close to the shelf's end can load another page
     await page.waitForLoadState("networkidle");
-    const loadedBeforeLeaving = await items.count();
+    // The page is as tall as the books loaded in it
+    const heightBeforeLeaving = await pageScrollHeight(page);
     const scroll = await pageScrollTop(page);
     await link.click();
 
@@ -249,7 +275,7 @@ for (const mode of ["list", "grid"] as const) {
 
     await page.getByRole("link", { name: "Back to shelf" }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(items).toHaveCount(loadedBeforeLeaving);
+    await expect.poll(() => pageScrollHeight(page)).toBe(heightBeforeLeaving);
     await expect.poll(() => pageScrollTop(page)).toBe(scroll);
 
     // Browser Back/Forward restore the saved position
@@ -258,13 +284,13 @@ for (const mode of ["list", "grid"] as const) {
       page.getByRole("heading", { name: "Navigation book 150" }),
     ).toBeVisible();
     await page.goBack();
-    await expect(items).toHaveCount(loadedBeforeLeaving);
+    await expect.poll(() => pageScrollHeight(page)).toBe(heightBeforeLeaving);
     await expect.poll(() => pageScrollTop(page)).toBe(scroll);
 
     // Root and the To Read URL are aliases of the same tab, so they share its position
     await page.getByRole("link", { name: "Finished", exact: true }).click();
     await page.getByRole("link", { name: "To Read", exact: true }).click();
-    await expect(items).toHaveCount(loadedBeforeLeaving);
+    await expect.poll(() => pageScrollHeight(page)).toBe(heightBeforeLeaving);
     await expect.poll(() => pageScrollTop(page)).toBe(scroll);
   });
 }
