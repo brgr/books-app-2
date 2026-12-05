@@ -26,3 +26,19 @@ export function gridLayout(width: number): GridLayout {
 
   return { columns: Math.floor((width + gap) / (columnWidth + gap)), columnWidth, gap };
 }
+
+/**
+ * Returns the index of the cell at `x`, `y`, relative to the grid's top left corner.
+ *
+ * If (x, y) points to a gap or outside the grid, then this returns the index of the nearest cell.
+ * If its beyond the last book, then this returns the index of the last book.
+ */
+export function indexAt(layout: GridLayout, count: number, x: number, y: number): number {
+  // 1.5 matches the cell's aspect ration of 2:3
+  const rowHeight = layout.columnWidth * 1.5;
+  const column = Math.floor((x + layout.gap / 2) / (layout.columnWidth + layout.gap));
+  const row = Math.floor((y + layout.gap / 2) / (rowHeight + layout.gap));
+
+  const clampedColumn = Math.min(layout.columns - 1, Math.max(0, column));
+  return Math.min(count - 1, Math.max(0, row) * layout.columns + clampedColumn);
+}

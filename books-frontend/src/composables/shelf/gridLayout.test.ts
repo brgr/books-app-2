@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gridLayout } from "./gridLayout";
+import { gridLayout, indexAt } from "./gridLayout";
 
 describe("gridLayout", () => {
   it("shares a narrow grid's width between four columns", () => {
@@ -10,5 +10,47 @@ describe("gridLayout", () => {
   it("fits as many 120px columns as there is room for in a wider grid", () => {
     expect(gridLayout(449)).toEqual({ columns: 3, columnWidth: 120, gap: 20 });
     expect(gridLayout(700)).toEqual({ columns: 5, columnWidth: 120, gap: 20 });
+  });
+});
+
+describe("indexAt", () => {
+  // 356px wide: four columns of 80×120px cells, 12px gaps
+  const layout = gridLayout(356);
+
+  it("finds the cell at a point, and the nearer cell for a point in a gap", () => {
+    expect(indexAt(layout, 40, 10, 10)).toBe(0);
+    expect(indexAt(layout, 40, 85, 10)).toBe(0);
+    expect(indexAt(layout, 40, 87, 10)).toBe(1);
+    expect(indexAt(layout, 40, 10, 260)).toBe(8);
+  });
+
+  it("finds the nearest cell for a point outside the grid or past the last book", () => {
+    expect(indexAt(layout, 40, -50, -50)).toBe(0);
+    expect(indexAt(layout, 40, 1000, 10)).toBe(3);
+    expect(indexAt(layout, 10, 10, 5000)).toBe(9);
+  });
+
+  it("splits the gap between two rows at its middle", () => {
+    // Row 0 ends at y = 120, row 1 starts at y = 132
+    expect(indexAt(layout, 40, 10, 125)).toBe(0);
+    expect(indexAt(layout, 40, 10, 127)).toBe(4);
+  });
+
+  it("keeps the row for a point beside the grid", () => {
+    expect(indexAt(layout, 40, -50, 270)).toBe(8);
+    expect(indexAt(layout, 40, 1000, 270)).toBe(11);
+  });
+
+  it("finds the last book for a point after it in the last row", () => {
+    // 10 books: the last row holds books 8 and 9
+    expect(indexAt(layout, 10, 300, 270)).toBe(9);
+  });
+
+  it("works with the wide layout's cells and gaps", () => {
+    // 700px wide: five columns of 120×180px cells, 20px gaps
+    const wide = gridLayout(700);
+    expect(indexAt(wide, 40, 129, 10)).toBe(0);
+    expect(indexAt(wide, 40, 131, 10)).toBe(1);
+    expect(indexAt(wide, 40, 10, 210)).toBe(5);
   });
 });
