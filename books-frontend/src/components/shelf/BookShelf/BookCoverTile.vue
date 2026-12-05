@@ -107,7 +107,6 @@ const showBadge = computed(
 </template>
 
 <style scoped>
-/* Every book gets a 2:3 cell, the shape of most covers, with its cover centred in it */
 .grid-item {
   display: flex;
   flex-direction: column;
@@ -116,7 +115,7 @@ const showBadge = computed(
   min-width: 0;
   width: 100%;
   max-width: 100%;
-  aspect-ratio: 2 / 3;
+  height: 100%;
   /* The cover is sized against the cell (cqw and cqh units) */
   container-type: size;
   overflow: visible;

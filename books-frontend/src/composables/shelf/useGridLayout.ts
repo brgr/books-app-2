@@ -42,9 +42,9 @@ export function useGridLayout(gridEl: Ref<HTMLElement | null>) {
 
   onBeforeUnmount(() => resizeObserver?.disconnect());
 
-  /** The grid's columns and gaps, as inline style. */
   const style = computed(() => ({
     gridTemplateColumns: `repeat(${layout.value.columns}, ${layout.value.columnWidth}px)`,
+    gridAutoRows: `${layout.value.rowHeight}px`,
     gap: `${layout.value.gap}px`,
   }));
 
