@@ -83,7 +83,10 @@ const { onTouchStart } = useShelfDrag({
 });
 
 const gridEl = ref<HTMLElement | null>(null);
-const { style: gridStyle } = useGridLayout(gridEl);
+const { style: gridStyle } = useGridLayout(
+  gridEl,
+  computed(() => books.value.length),
+);
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 

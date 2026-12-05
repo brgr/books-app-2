@@ -1,8 +1,8 @@
 import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
 import { gridLayout, type GridLayout } from "./gridLayout";
 
-/** Lays out the grid in `gridEl` for its width, again whenever that changes. */
-export function useGridLayout(gridEl: Ref<HTMLElement | null>) {
+/** Lays out the grid `gridEl` for its width and for `bookCount` books, again whenever either changes. */
+export function useGridLayout(gridEl: Ref<HTMLElement | null>, bookCount: Ref<number>) {
   const layout = shallowRef<GridLayout>(gridLayout(0));
   let resizeObserver: ResizeObserver | null = null;
 
@@ -44,7 +44,8 @@ export function useGridLayout(gridEl: Ref<HTMLElement | null>) {
 
   const style = computed(() => ({
     gridTemplateColumns: `repeat(${layout.value.columns}, ${layout.value.columnWidth}px)`,
-    gridAutoRows: `${layout.value.rowHeight}px`,
+    // Rows for every book, also for those that aren't rendered
+    gridTemplateRows: `repeat(${Math.ceil(bookCount.value / layout.value.columns)}, ${layout.value.rowHeight}px)`,
     gap: `${layout.value.gap}px`,
   }));
 
