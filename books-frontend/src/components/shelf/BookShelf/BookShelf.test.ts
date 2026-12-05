@@ -297,6 +297,20 @@ describe("BookShelf", () => {
     expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
   });
 
+  it("keeps the menu closed when the finger moved a held book away before letting go", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover);
+    await hold();
+    touch("touchmove", cover, 0, 30);
+    touch("touchend", cover);
+    await nextTick();
+
+    expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
+  });
+
   it("shows a held book lifted until the finger lets go", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();

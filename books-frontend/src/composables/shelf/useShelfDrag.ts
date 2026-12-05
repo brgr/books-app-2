@@ -20,6 +20,12 @@ const longPressMs = 350;
 const longPressMoveThreshold = 10;
 
 /**
+ * How far, in CSS pixels, the finger must move from where it first touched to start dragging a lifted book. More than
+ * `longPressMoveThreshold`, which the finger may already have wandered during the hold.
+ */
+const dragThreshold = longPressMoveThreshold + 6;
+
+/**
  * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd lift the
  * book).
  * Letting go at this point would result in a tap, moving the finger would result in a scroll, and keeping it
@@ -37,13 +43,28 @@ interface OngoingPress {
 /** A long press, which means the book was lifted. */
 interface LongPress {
   lifted: true;
+  dragging: false;
   book: Book;
   /** Where the book sat on screen when it was lifted. */
   rect: DOMRect;
+  startX: number;
+  startY: number;
+}
+
+/** A lifted book that the finger moved away from where it was lifted. */
+interface DragPress {
+  lifted: true;
+  dragging: true;
+  book: Book;
 }
 
 /** A press on a book, from the first contact until the finger lets go. */
-type BookTilePress = OngoingPress | LongPress;
+type BookTilePress = OngoingPress | LongPress | DragPress;
+
+/** How far the finger has moved from where it first touched. */
+function distanceMoved(press: OngoingPress | LongPress, touch: Touch) {
+  return Math.hypot(touch.clientX - press.startX, touch.clientY - press.startY);
+}
 
 function preventDefault(event: Event) {
   if (event.cancelable) {
@@ -93,26 +114,30 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    const { book, tile } = bookTilePress.value;
+    const { book, tile, startX, startY } = bookTilePress.value;
     // The menu needs the tile's normal size, so measure it before the tile is drawn lifted, which makes it larger
-    bookTilePress.value = { lifted: true, book, rect: tile.getBoundingClientRect() };
+    bookTilePress.value = { lifted: true, dragging: false, book, rect: tile.getBoundingClientRect(), startX, startY };
   }
 
   function onTouchMove(event: TouchEvent) {
     const touch = event.touches[0];
-    if (!bookTilePress.value || !touch) {
+    const press = bookTilePress.value;
+    if (!press || !touch) {
       return;
     }
 
-    if (bookTilePress.value.lifted) {
+    if (press.lifted) {
       // While the book is lifted, the finger doesn't scroll the page
       preventDefault(event);
+      if (!press.dragging && distanceMoved(press, touch) > dragThreshold) {
+        bookTilePress.value = { lifted: true, dragging: true, book: press.book };
+      }
+
       return;
     }
 
     // The finger moved on before the hold completed: a scroll, which the page goes ahead with
-    const distance = Math.hypot(touch.clientX - bookTilePress.value.startX, touch.clientY - bookTilePress.value.startY);
-    if (distance > longPressMoveThreshold) {
+    if (distanceMoved(press, touch) > longPressMoveThreshold) {
       endPress();
     }
   }
@@ -126,7 +151,9 @@ export function useShelfDrag(options: ShelfDragOptions) {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
-      onBookRelease(bookTilePress.value.book.id, bookTilePress.value.rect);
+      if (!bookTilePress.value.dragging) {
+        onBookRelease(bookTilePress.value.book.id, bookTilePress.value.rect);
+      }
     }
     endPress();
   }
