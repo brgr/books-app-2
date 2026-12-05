@@ -92,10 +92,21 @@ const { layout: gridLayout, style: gridStyle } = useGridLayout(
 
 // Only books in the rows near the screen are rendered
 const rowsNearScreen = useRowsNearScreen(gridEl, gridLayout);
-const shownRange = computed(() =>
-  indexRange(gridLayout.value, books.value.length, rowsNearScreen.value.startRow, rowsNearScreen.value.endRow),
-);
-const shownBooks = computed(() => books.value.slice(shownRange.value.start, shownRange.value.end));
+/** The books to render, each with its index in `books` and its row in the grid. */
+const tiles = computed(() => {
+  const { start, end } = indexRange(
+    gridLayout.value,
+    books.value.length,
+    rowsNearScreen.value.startRow,
+    rowsNearScreen.value.endRow,
+  );
+  
+  return books.value.slice(start, end).map((book, i) => ({
+    book,
+    index: start + i,
+    row: Math.floor((start + i) / gridLayout.value.columns) + 1,
+  }));
+});
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 
@@ -188,10 +199,10 @@ async function handleContextRemove() {
         @touchstart.passive="onTouchStart"
       >
         <BookCoverTile
-          v-for="(book, index) in shownBooks"
+          v-for="{ book, index, row } in tiles"
           :key="book.id"
-          :data-index="shownRange.start + index"
-          :style="{ gridRowStart: Math.floor((shownRange.start + index) / gridLayout.columns) + 1 }"
+          :data-index="index"
+          :style="{ gridRowStart: row }"
           :book="book"
           :href="router.resolve(detailRoute(book.id)).href"
           :show-progress="showProgress"
