@@ -20,19 +20,29 @@ const longPressMs = 350;
  */
 const longPressMoveThreshold = 10;
 
-/** A touch on a book, from the first touch until the finger lets go. */
-interface Press {
+/**
+ * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd pick up the
+ * book).
+ * Lifting the finger at this point would result in a tap, moving it would result in a scroll, and keeping it
+ * pressed would result in picking up the book.
+ */
+interface OngoingPress {
+  pickedUp: false;
   book: Book;
   tile: HTMLElement;
   startX: number;
   startY: number;
-  /**
-   * `pressing` until the hold completes: lifting the finger is still a tap, and moving it a scroll.
-   * `pickedUp` once the book is picked up: the finger no longer scrolls the page, and lifting it doesn't click.
-   */
-  state: "pressing" | "pickedUp";
   timer: ReturnType<typeof setTimeout>;
 }
+
+/** A long press, which means the book was picked up. */
+interface LongPress {
+  pickedUp: true;
+  book: Book;
+}
+
+/** A press on a book, from the first contact until the finger lets go. */
+type BookTilePress = OngoingPress | LongPress;
 
 function preventDefault(event: Event) {
   if (event.cancelable) {
@@ -49,7 +59,7 @@ function preventDefault(event: Event) {
 export function useShelfDrag(options: ShelfDragOptions) {
   const { books, onPickUp } = options;
 
-  let press: Press | null = null;
+  let bookTilePress: BookTilePress | null = null;
 
   function onTouchStart(event: TouchEvent) {
     endPress();
@@ -60,12 +70,12 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    press = {
+    bookTilePress = {
+      pickedUp: false,
       book,
       tile,
       startX: touch.clientX,
       startY: touch.clientY,
-      state: "pressing",
       timer: setTimeout(pickUp, longPressMs),
     };
     // Not passive, so the page can be kept from scrolling once the book is picked up
@@ -75,38 +85,40 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function pickUp() {
-    if (press?.state !== "pressing") {
+    if (!bookTilePress || bookTilePress.pickedUp) {
       return;
     }
 
-    press.state = "pickedUp";
-    onPickUp(press.book.id, press.tile.getBoundingClientRect());
+    const { book, tile } = bookTilePress;
+    bookTilePress = { pickedUp: true, book };
+    onPickUp(book.id, tile.getBoundingClientRect());
   }
 
   function onTouchMove(event: TouchEvent) {
     const touch = event.touches[0];
-    if (!press || !touch) {
+    if (!bookTilePress || !touch) {
       return;
     }
 
-    if (press.state === "pickedUp") {
+    if (bookTilePress.pickedUp) {
       // While the book is picked up, the finger doesn't scroll the page
       preventDefault(event);
       return;
     }
 
     // The finger moved on before the hold completed: a scroll, which the page goes ahead with
-    if (Math.hypot(touch.clientX - press.startX, touch.clientY - press.startY) > longPressMoveThreshold) {
+    const distance = Math.hypot(touch.clientX - bookTilePress.startX, touch.clientY - bookTilePress.startY);
+    if (distance > longPressMoveThreshold) {
       endPress();
     }
   }
 
   function onTouchEnd(event: TouchEvent) {
-    if (!press || event.touches.length > 0) {
+    if (!bookTilePress || event.touches.length > 0) {
       return;
     }
 
-    if (press.state === "pickedUp") {
+    if (bookTilePress.pickedUp) {
       // Lifting the finger would otherwise click whatever is under it now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
@@ -115,10 +127,10 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function endPress() {
-    if (press) {
-      clearTimeout(press.timer);
+    if (bookTilePress && !bookTilePress.pickedUp) {
+      clearTimeout(bookTilePress.timer);
     }
-    press = null;
+    bookTilePress = null;
 
     document.removeEventListener("touchmove", onTouchMove);
     document.removeEventListener("touchend", onTouchEnd);
