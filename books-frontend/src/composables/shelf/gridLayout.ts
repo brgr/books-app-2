@@ -58,6 +58,16 @@ export function rowAt(layout: GridLayout, y: number): number {
   return Math.max(0, Math.floor(y / (layout.rowHeight + layout.gap)));
 }
 
+/** Returns the rows of the visible part of the grid, plus one screen above and one below. `endRow` is the first row after them. */
+export function rowsNear(layout: GridLayout, visible: { top: number; height: number }) {
+  const visibleBottom = visible.top + visible.height;
+
+  return {
+    startRow: rowAt(layout, visible.top - visible.height),
+    endRow: rowAt(layout, visibleBottom + visible.height) + 1,
+  };
+}
+
 /** Returns the books in the rows from `startRow` up to but not including `endRow`, as indexes for `slice`. */
 export function indexRange(layout: GridLayout, count: number, startRow: number, endRow: number) {
   return {

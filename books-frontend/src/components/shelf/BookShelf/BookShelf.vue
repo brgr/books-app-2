@@ -12,6 +12,8 @@ import { useInfiniteScroll } from "../../../composables/useInfiniteScroll";
 import { useShelfBooks } from "../../../composables/shelf/useShelfBooks";
 import { useShelfDrag } from "../../../composables/shelf/useShelfDrag";
 import { useGridLayout } from "../../../composables/shelf/useGridLayout";
+import { useRowsNearScreen } from "../../../composables/shelf/useRowsNearScreen";
+import { indexRange } from "../../../composables/shelf/gridLayout";
 import { useShelfViewMode, type ViewMode } from "../../../composables/shelf/useShelfViewMode";
 import { removeBookFromShelf } from "../../../api/books";
 import { invalidateAfter } from "../../../query/invalidate";
@@ -87,6 +89,13 @@ const { layout: gridLayout, style: gridStyle } = useGridLayout(
   gridEl,
   computed(() => books.value.length),
 );
+
+// Only books in the rows near the screen are rendered
+const rowsNearScreen = useRowsNearScreen(gridEl, gridLayout);
+const shownRange = computed(() =>
+  indexRange(gridLayout.value, books.value.length, rowsNearScreen.value.startRow, rowsNearScreen.value.endRow),
+);
+const shownBooks = computed(() => books.value.slice(shownRange.value.start, shownRange.value.end));
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 
@@ -179,10 +188,10 @@ async function handleContextRemove() {
         @touchstart.passive="onTouchStart"
       >
         <BookCoverTile
-          v-for="(book, index) in books"
+          v-for="(book, index) in shownBooks"
           :key="book.id"
-          :data-index="index"
-          :style="{ gridRowStart: Math.floor(index / gridLayout.columns) + 1 }"
+          :data-index="shownRange.start + index"
+          :style="{ gridRowStart: Math.floor((shownRange.start + index) / gridLayout.columns) + 1 }"
           :book="book"
           :href="router.resolve(detailRoute(book.id)).href"
           :show-progress="showProgress"

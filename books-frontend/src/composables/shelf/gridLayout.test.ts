@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gridLayout, indexAt, indexRange, rowAt } from "./gridLayout";
+import { gridLayout, indexAt, indexRange, rowAt, rowsNear } from "./gridLayout";
 
 describe("gridLayout", () => {
   it("shares a narrow grid's width between four columns", () => {
@@ -83,5 +83,19 @@ describe("indexRange", () => {
   it("stays within the books", () => {
     expect(indexRange(layout, 10, 0, 10)).toEqual({ start: 0, end: 10 });
     expect(indexRange(layout, 10, 5, 6)).toEqual({ start: 10, end: 10 });
+  });
+});
+
+describe("rowsNear", () => {
+  // 356px wide: a row every 132px
+  const layout = gridLayout(356);
+
+  it("finds the visible rows, plus one screen above and one below", () => {
+    // Rows 10 to 14 are visible, rows 5 to 20 near it
+    expect(rowsNear(layout, { top: 1320, height: 660 })).toEqual({ startRow: 5, endRow: 21 });
+  });
+
+  it("starts at the first row near the grid's top", () => {
+    expect(rowsNear(layout, { top: -100, height: 600 })).toEqual({ startRow: 0, endRow: 9 });
   });
 });
