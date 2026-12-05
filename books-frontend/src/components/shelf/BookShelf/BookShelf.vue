@@ -83,7 +83,7 @@ const { onTouchStart } = useShelfDrag({
 });
 
 const gridEl = ref<HTMLElement | null>(null);
-const { style: gridStyle } = useGridLayout(
+const { layout: gridLayout, style: gridStyle } = useGridLayout(
   gridEl,
   computed(() => books.value.length),
 );
@@ -182,6 +182,7 @@ async function handleContextRemove() {
           v-for="(book, index) in books"
           :key="book.id"
           :data-index="index"
+          :style="{ gridRowStart: Math.floor(index / gridLayout.columns) + 1 }"
           :book="book"
           :href="router.resolve(detailRoute(book.id)).href"
           :show-progress="showProgress"
