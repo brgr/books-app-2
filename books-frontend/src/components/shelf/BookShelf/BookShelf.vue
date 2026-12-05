@@ -11,9 +11,7 @@ import { useContextMenu } from "../../../composables/useContextMenu";
 import { useInfiniteScroll } from "../../../composables/useInfiniteScroll";
 import { useShelfBooks } from "../../../composables/shelf/useShelfBooks";
 import { useShelfDrag } from "../../../composables/shelf/useShelfDrag";
-import { useGridLayout } from "../../../composables/shelf/useGridLayout";
-import { useRowsNearScreen } from "../../../composables/shelf/useRowsNearScreen";
-import { indexRange } from "../../../composables/shelf/gridLayout";
+import { useShelfGrid } from "../../../composables/shelf/useShelfGrid";
 import { useShelfViewMode, type ViewMode } from "../../../composables/shelf/useShelfViewMode";
 import { removeBookFromShelf } from "../../../api/books";
 import { invalidateAfter } from "../../../query/invalidate";
@@ -85,28 +83,7 @@ const { onTouchStart } = useShelfDrag({
 });
 
 const gridEl = ref<HTMLElement | null>(null);
-const { layout: gridLayout, style: gridStyle } = useGridLayout(
-  gridEl,
-  computed(() => books.value.length),
-);
-
-// Only books in the rows near the screen are rendered
-const rowsNearScreen = useRowsNearScreen(gridEl, gridLayout);
-/** The books to render, each with its index in `books` and its row in the grid. */
-const tiles = computed(() => {
-  const { start, end } = indexRange(
-    gridLayout.value,
-    books.value.length,
-    rowsNearScreen.value.startRow,
-    rowsNearScreen.value.endRow,
-  );
-  
-  return books.value.slice(start, end).map((book, i) => ({
-    book,
-    index: start + i,
-    row: Math.floor((start + i) / gridLayout.value.columns) + 1,
-  }));
-});
+const { style: gridStyle, tiles } = useShelfGrid(gridEl, books);
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 
