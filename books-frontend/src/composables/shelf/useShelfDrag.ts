@@ -52,14 +52,14 @@ interface LongPress {
 }
 
 /** A lifted book that the finger moved away from where it was lifted. */
-interface DragPress {
+interface Drag {
   lifted: true;
   dragging: true;
   book: Book;
 }
 
-/** A press on a book, from the first contact until the finger lets go. */
-type BookTilePress = OngoingPress | LongPress | DragPress;
+/** A finger on a book, from the first contact until it lets go. */
+type BookTileTouch = OngoingPress | LongPress | Drag;
 
 /** How far the finger has moved from where it first touched. */
 function distanceMoved(press: OngoingPress | LongPress, touch: Touch) {
@@ -81,13 +81,13 @@ function preventDefault(event: Event) {
 export function useShelfDrag(options: ShelfDragOptions) {
   const { books, onBookRelease } = options;
 
-  const bookTilePress = shallowRef<BookTilePress | null>(null);
+  const bookTileTouch = shallowRef<BookTileTouch | null>(null);
 
   /** The book a finger holds lifted, until it lets go. */
-  const liftedBook = computed(() => (bookTilePress.value?.lifted ? bookTilePress.value.book : null));
+  const liftedBook = computed(() => (bookTileTouch.value?.lifted ? bookTileTouch.value.book : null));
 
   function onTouchStart(event: TouchEvent) {
-    endPress();
+    endTouch();
     const touch = event.touches[0];
     const tile = (event.target as Element | null)?.closest<HTMLElement>("[data-index]");
     const book = books.value[Number(tile?.dataset.index)];
@@ -95,7 +95,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    bookTilePress.value = {
+    bookTileTouch.value = {
       lifted: false,
       book,
       tile,
@@ -106,70 +106,70 @@ export function useShelfDrag(options: ShelfDragOptions) {
     // Not passive, so the page can be kept from scrolling once the book is lifted
     document.addEventListener("touchmove", onTouchMove, { passive: false });
     document.addEventListener("touchend", onTouchEnd, { passive: false });
-    document.addEventListener("touchcancel", endPress);
+    document.addEventListener("touchcancel", endTouch);
   }
 
   function lift() {
-    if (!bookTilePress.value || bookTilePress.value.lifted) {
+    if (!bookTileTouch.value || bookTileTouch.value.lifted) {
       return;
     }
 
-    const { book, tile, startX, startY } = bookTilePress.value;
+    const { book, tile, startX, startY } = bookTileTouch.value;
     // The menu needs the tile's normal size, so measure it before the tile is drawn lifted, which makes it larger
-    bookTilePress.value = { lifted: true, dragging: false, book, rect: tile.getBoundingClientRect(), startX, startY };
+    bookTileTouch.value = { lifted: true, dragging: false, book, rect: tile.getBoundingClientRect(), startX, startY };
   }
 
   function onTouchMove(event: TouchEvent) {
     const touch = event.touches[0];
-    const press = bookTilePress.value;
-    if (!press || !touch) {
+    const current = bookTileTouch.value;
+    if (!current || !touch) {
       return;
     }
 
-    if (press.lifted) {
+    if (current.lifted) {
       // While the book is lifted, the finger doesn't scroll the page
       preventDefault(event);
-      if (!press.dragging && distanceMoved(press, touch) > dragThreshold) {
-        bookTilePress.value = { lifted: true, dragging: true, book: press.book };
+      if (!current.dragging && distanceMoved(current, touch) > dragThreshold) {
+        bookTileTouch.value = { lifted: true, dragging: true, book: current.book };
       }
 
       return;
     }
 
     // The finger moved on before the hold completed: a scroll, which the page goes ahead with
-    if (distanceMoved(press, touch) > longPressMoveThreshold) {
-      endPress();
+    if (distanceMoved(current, touch) > longPressMoveThreshold) {
+      endTouch();
     }
   }
 
   function onTouchEnd(event: TouchEvent) {
-    if (!bookTilePress.value || event.touches.length > 0) {
+    if (!bookTileTouch.value || event.touches.length > 0) {
       return;
     }
 
-    if (bookTilePress.value.lifted) {
+    if (bookTileTouch.value.lifted) {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
-      if (!bookTilePress.value.dragging) {
-        onBookRelease(bookTilePress.value.book.id, bookTilePress.value.rect);
+      if (!bookTileTouch.value.dragging) {
+        onBookRelease(bookTileTouch.value.book.id, bookTileTouch.value.rect);
       }
     }
-    endPress();
+    endTouch();
   }
 
-  function endPress() {
-    if (bookTilePress.value && !bookTilePress.value.lifted) {
-      clearTimeout(bookTilePress.value.timer);
+  function endTouch() {
+    if (bookTileTouch.value && !bookTileTouch.value.lifted) {
+      clearTimeout(bookTileTouch.value.timer);
     }
-    bookTilePress.value = null;
+    bookTileTouch.value = null;
 
     document.removeEventListener("touchmove", onTouchMove);
     document.removeEventListener("touchend", onTouchEnd);
-    document.removeEventListener("touchcancel", endPress);
+    document.removeEventListener("touchcancel", endTouch);
   }
 
-  onBeforeUnmount(endPress);
+  onBeforeUnmount(endTouch);
 
   return { liftedBook, onTouchStart };
 }
