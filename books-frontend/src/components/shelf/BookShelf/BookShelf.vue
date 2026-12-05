@@ -79,7 +79,7 @@ const contextMenuBook = computed(() => books.value.find((book) => book.id === co
 
 const { liftedBook, onTouchStart } = useShelfDrag({
   books,
-  onBookLift: (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
+  onBookRelease: (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
 });
 
 const gridEl = ref<HTMLElement | null>(null);

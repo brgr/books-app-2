@@ -5,13 +5,12 @@ import { swallowNextClick } from "../../utils/click";
 export interface ShelfDragOptions {
   /** The books in the grid, in the order shown. */
   books: Ref<Book[]>;
-  /** A finger rested on a book long enough to lift it; `rect` is where the book sits on screen. */
-  onBookLift: (bookId: number, rect: DOMRect) => void;
+  /** The finger let go of a lifted book; `rect` is where the book sits on screen. */
+  onBookRelease: (bookId: number, rect: DOMRect) => void;
 }
 
 /**
- * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is lifted
- * and its context menu opens.
+ * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is lifted.
  */
 const longPressMs = 350;
 
@@ -39,6 +38,8 @@ interface OngoingPress {
 interface LongPress {
   lifted: true;
   book: Book;
+  /** Where the book sat on screen when it was lifted. */
+  rect: DOMRect;
 }
 
 /** A press on a book, from the first contact until the finger lets go. */
@@ -57,7 +58,7 @@ function preventDefault(event: Event) {
  * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, onBookLift } = options;
+  const { books, onBookRelease } = options;
 
   const bookTilePress = shallowRef<BookTilePress | null>(null);
 
@@ -93,8 +94,8 @@ export function useShelfDrag(options: ShelfDragOptions) {
     }
 
     const { book, tile } = bookTilePress.value;
-    bookTilePress.value = { lifted: true, book };
-    onBookLift(book.id, tile.getBoundingClientRect());
+    // The menu needs the tile's normal size, so measure it before the tile is drawn lifted, which makes it larger
+    bookTilePress.value = { lifted: true, book, rect: tile.getBoundingClientRect() };
   }
 
   function onTouchMove(event: TouchEvent) {
@@ -125,6 +126,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
+      onBookRelease(bookTilePress.value.book.id, bookTilePress.value.rect);
     }
     endPress();
   }

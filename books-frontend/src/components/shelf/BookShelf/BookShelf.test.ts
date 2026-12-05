@@ -247,7 +247,7 @@ describe("BookShelf", () => {
     { under: "the book", selector: ".grid-item:nth-child(2) a.grid-cover-link" },
     { under: "its lifted copy", selector: ".ctx-preview" },
   ])(
-    "opens a book's menu beside it when a touch holds it, without opening the book on release over $under",
+    "opens a held book's menu beside it once the finger lets go, without opening the book on release over $under",
     async ({ selector }) => {
       const wrapper = mountShelf({ defaultViewMode: "grid" });
       await flush();
@@ -255,10 +255,13 @@ describe("BookShelf", () => {
       const tile = wrapper.findAll(".grid-item")[1]!.element;
       touch("touchstart", tile.querySelector(".grid-cover-link")!);
       await hold();
+      expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
+
+      touch("touchend", tile);
+      await nextTick();
       expect(wrapper.findComponent(BookContextMenu).props("anchor")).toEqual(tile.getBoundingClientRect());
       expect(document.querySelector(".ctx-preview")?.textContent).toContain("Europe");
 
-      touch("touchend", tile);
       (document.querySelector(selector) as HTMLElement).click();
       expect(push).not.toHaveBeenCalled();
     },
@@ -268,9 +271,16 @@ describe("BookShelf", () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
 
-    touch("touchstart", wrapper.findAll(".grid-cover-link")[1]!.element);
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover);
     await hold();
-    (document.querySelector(".ctx-preview") as HTMLElement).click();
+    touch("touchend", cover);
+    await nextTick();
+
+    // A new tap, after the one that let go
+    const preview = document.querySelector(".ctx-preview") as HTMLElement;
+    preview.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    preview.click();
 
     expect(push).toHaveBeenCalledWith({ name: "book-detail", params: { id: 2 }, query: { from: "/" } });
   });
