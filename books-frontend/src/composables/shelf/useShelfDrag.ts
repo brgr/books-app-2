@@ -5,12 +5,12 @@ import { swallowNextClick } from "../../utils/click";
 export interface ShelfDragOptions {
   /** The books in the grid, in the order shown. */
   books: Ref<Book[]>;
-  /** A finger rested on a book long enough to pick it up; `rect` is where the book sits on screen. */
-  onPickUp: (bookId: number, rect: DOMRect) => void;
+  /** A finger rested on a book long enough to lift it; `rect` is where the book sits on screen. */
+  onBookLift: (bookId: number, rect: DOMRect) => void;
 }
 
 /**
- * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is picked up
+ * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is lifted
  * and its context menu opens.
  */
 const longPressMs = 350;
@@ -21,13 +21,13 @@ const longPressMs = 350;
 const longPressMoveThreshold = 10;
 
 /**
- * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd pick up the
+ * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd lift the
  * book).
  * Lifting the finger at this point would result in a tap, moving it would result in a scroll, and keeping it
- * pressed would result in picking up the book.
+ * pressed would result in lifting the book.
  */
 interface OngoingPress {
-  pickedUp: false;
+  lifted: false;
   book: Book;
   tile: HTMLElement;
   startX: number;
@@ -35,9 +35,9 @@ interface OngoingPress {
   timer: ReturnType<typeof setTimeout>;
 }
 
-/** A long press, which means the book was picked up. */
+/** A long press, which means the book was lifted. */
 interface LongPress {
-  pickedUp: true;
+  lifted: true;
   book: Book;
 }
 
@@ -51,13 +51,13 @@ function preventDefault(event: Event) {
 }
 
 /**
- * Picks up a book in the grid when a finger holds it.
+ * Lifts a book in the grid when a finger holds it.
  * It also swallows the click that letting go of such a book sends. Such a click must not open the book.
  *
  * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, onPickUp } = options;
+  const { books, onBookLift } = options;
 
   let bookTilePress: BookTilePress | null = null;
 
@@ -71,27 +71,27 @@ export function useShelfDrag(options: ShelfDragOptions) {
     }
 
     bookTilePress = {
-      pickedUp: false,
+      lifted: false,
       book,
       tile,
       startX: touch.clientX,
       startY: touch.clientY,
-      timer: setTimeout(pickUp, longPressMs),
+      timer: setTimeout(lift, longPressMs),
     };
-    // Not passive, so the page can be kept from scrolling once the book is picked up
+    // Not passive, so the page can be kept from scrolling once the book is lifted
     document.addEventListener("touchmove", onTouchMove, { passive: false });
     document.addEventListener("touchend", onTouchEnd, { passive: false });
     document.addEventListener("touchcancel", endPress);
   }
 
-  function pickUp() {
-    if (!bookTilePress || bookTilePress.pickedUp) {
+  function lift() {
+    if (!bookTilePress || bookTilePress.lifted) {
       return;
     }
 
     const { book, tile } = bookTilePress;
-    bookTilePress = { pickedUp: true, book };
-    onPickUp(book.id, tile.getBoundingClientRect());
+    bookTilePress = { lifted: true, book };
+    onBookLift(book.id, tile.getBoundingClientRect());
   }
 
   function onTouchMove(event: TouchEvent) {
@@ -100,8 +100,8 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    if (bookTilePress.pickedUp) {
-      // While the book is picked up, the finger doesn't scroll the page
+    if (bookTilePress.lifted) {
+      // While the book is lifted, the finger doesn't scroll the page
       preventDefault(event);
       return;
     }
@@ -118,7 +118,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    if (bookTilePress.pickedUp) {
+    if (bookTilePress.lifted) {
       // Lifting the finger would otherwise click whatever is under it now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
@@ -127,7 +127,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function endPress() {
-    if (bookTilePress && !bookTilePress.pickedUp) {
+    if (bookTilePress && !bookTilePress.lifted) {
       clearTimeout(bookTilePress.timer);
     }
     bookTilePress = null;
