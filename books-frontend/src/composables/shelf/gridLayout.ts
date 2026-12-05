@@ -52,3 +52,16 @@ export function indexAt(layout: GridLayout, count: number, x: number, y: number)
   const clampedColumn = Math.min(layout.columns - 1, Math.max(0, column));
   return Math.min(count - 1, Math.max(0, row) * layout.columns + clampedColumn);
 }
+
+/** Returns the row at height `y`, measured from the grid's top edge. A point in a gap belongs to the row above it. */
+export function rowAt(layout: GridLayout, y: number): number {
+  return Math.max(0, Math.floor(y / (layout.rowHeight + layout.gap)));
+}
+
+/** Returns the books in the rows from `startRow` up to but not including `endRow`, as indexes for `slice`. */
+export function indexRange(layout: GridLayout, count: number, startRow: number, endRow: number) {
+  return {
+    start: Math.min(count, startRow * layout.columns),
+    end: Math.min(count, endRow * layout.columns),
+  };
+}

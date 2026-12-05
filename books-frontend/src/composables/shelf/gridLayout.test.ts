@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gridLayout, indexAt } from "./gridLayout";
+import { gridLayout, indexAt, indexRange, rowAt } from "./gridLayout";
 
 describe("gridLayout", () => {
   it("shares a narrow grid's width between four columns", () => {
@@ -52,5 +52,36 @@ describe("indexAt", () => {
     expect(indexAt(wide, 40, 129, 10)).toBe(0);
     expect(indexAt(wide, 40, 131, 10)).toBe(1);
     expect(indexAt(wide, 40, 10, 210)).toBe(5);
+  });
+});
+
+describe("rowAt", () => {
+  // 356px wide: rows of 120px with 12px gaps. Row 1 starts at y = 132, row 2 at y = 264
+  const layout = gridLayout(356);
+
+  it("finds the row at a height, and the row above for a height in a gap", () => {
+    expect(rowAt(layout, 10)).toBe(0);
+    expect(rowAt(layout, 125)).toBe(0);
+    expect(rowAt(layout, 132)).toBe(1);
+    expect(rowAt(layout, 270)).toBe(2);
+  });
+
+  it("finds the first row for a height above the grid", () => {
+    expect(rowAt(layout, -500)).toBe(0);
+  });
+});
+
+describe("indexRange", () => {
+  // Four columns
+  const layout = gridLayout(356);
+
+  it("finds the books in a range of rows", () => {
+    expect(indexRange(layout, 40, 0, 1)).toEqual({ start: 0, end: 4 });
+    expect(indexRange(layout, 40, 1, 3)).toEqual({ start: 4, end: 12 });
+  });
+
+  it("stays within the books", () => {
+    expect(indexRange(layout, 10, 0, 10)).toEqual({ start: 0, end: 10 });
+    expect(indexRange(layout, 10, 5, 6)).toEqual({ start: 10, end: 10 });
   });
 });
