@@ -287,6 +287,20 @@ describe("BookShelf", () => {
     expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
   });
 
+  it("shows a held book lifted until the finger lets go", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+
+    const cover = wrapper.findAll(".grid-cover-link")[1]!;
+    touch("touchstart", cover.element);
+    await hold();
+    expect(cover.classes()).toContain("grid-cover-lifted");
+
+    touch("touchend", cover.element);
+    await nextTick();
+    expect(cover.classes()).not.toContain("grid-cover-lifted");
+  });
+
   it.each([
     { view: "list", edge: "top", bookId: 2, hasMore: false, expected: [2, 1] },
     { view: "grid", edge: "top", bookId: 2, hasMore: false, expected: [2, 1] },

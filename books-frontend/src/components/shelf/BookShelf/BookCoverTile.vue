@@ -9,8 +9,9 @@ const props = withDefaults(
     book: Book;
     href: string;
     showProgress?: boolean;
+    lifted?: boolean;
   }>(),
-  { showProgress: false },
+  { showProgress: false, lifted: false },
 );
 
 const emit = defineEmits<{
@@ -75,6 +76,7 @@ const showBadge = computed(
       :href="href"
       draggable="false"
       class="grid-cover-link"
+      :class="{ 'grid-cover-lifted': lifted }"
       @click="onClick"
       @contextmenu="onContextMenu"
       @touchstart.passive="setTouchActive(true)"
@@ -236,6 +238,12 @@ const showBadge = computed(
 .grid-rating-badge {
   bottom: auto;
   top: 6px;
+}
+
+.grid-cover-lifted {
+  z-index: 1;
+  transform: scale(1.06);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
 }
 
 /* Lift a book on hover only with a mouse or trackpad. Touch screens keep :hover on whatever was last touched, which

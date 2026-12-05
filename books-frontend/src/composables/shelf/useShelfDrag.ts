@@ -1,4 +1,4 @@
-import { onBeforeUnmount, type Ref } from "vue";
+import { computed, onBeforeUnmount, shallowRef, type Ref } from "vue";
 import type { Book } from "../../api/types";
 import { swallowNextClick } from "../../utils/click";
 
@@ -59,7 +59,10 @@ function preventDefault(event: Event) {
 export function useShelfDrag(options: ShelfDragOptions) {
   const { books, onBookLift } = options;
 
-  let bookTilePress: BookTilePress | null = null;
+  const bookTilePress = shallowRef<BookTilePress | null>(null);
+
+  /** The book a finger holds lifted, until it lets go. */
+  const liftedBook = computed(() => (bookTilePress.value?.lifted ? bookTilePress.value.book : null));
 
   function onTouchStart(event: TouchEvent) {
     endPress();
@@ -70,7 +73,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    bookTilePress = {
+    bookTilePress.value = {
       lifted: false,
       book,
       tile,
@@ -85,40 +88,40 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function lift() {
-    if (!bookTilePress || bookTilePress.lifted) {
+    if (!bookTilePress.value || bookTilePress.value.lifted) {
       return;
     }
 
-    const { book, tile } = bookTilePress;
-    bookTilePress = { lifted: true, book };
+    const { book, tile } = bookTilePress.value;
+    bookTilePress.value = { lifted: true, book };
     onBookLift(book.id, tile.getBoundingClientRect());
   }
 
   function onTouchMove(event: TouchEvent) {
     const touch = event.touches[0];
-    if (!bookTilePress || !touch) {
+    if (!bookTilePress.value || !touch) {
       return;
     }
 
-    if (bookTilePress.lifted) {
+    if (bookTilePress.value.lifted) {
       // While the book is lifted, the finger doesn't scroll the page
       preventDefault(event);
       return;
     }
 
     // The finger moved on before the hold completed: a scroll, which the page goes ahead with
-    const distance = Math.hypot(touch.clientX - bookTilePress.startX, touch.clientY - bookTilePress.startY);
+    const distance = Math.hypot(touch.clientX - bookTilePress.value.startX, touch.clientY - bookTilePress.value.startY);
     if (distance > longPressMoveThreshold) {
       endPress();
     }
   }
 
   function onTouchEnd(event: TouchEvent) {
-    if (!bookTilePress || event.touches.length > 0) {
+    if (!bookTilePress.value || event.touches.length > 0) {
       return;
     }
 
-    if (bookTilePress.lifted) {
+    if (bookTilePress.value.lifted) {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
@@ -127,10 +130,10 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function endPress() {
-    if (bookTilePress && !bookTilePress.lifted) {
-      clearTimeout(bookTilePress.timer);
+    if (bookTilePress.value && !bookTilePress.value.lifted) {
+      clearTimeout(bookTilePress.value.timer);
     }
-    bookTilePress = null;
+    bookTilePress.value = null;
 
     document.removeEventListener("touchmove", onTouchMove);
     document.removeEventListener("touchend", onTouchEnd);
@@ -139,5 +142,5 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
   onBeforeUnmount(endPress);
 
-  return { onTouchStart };
+  return { liftedBook, onTouchStart };
 }
