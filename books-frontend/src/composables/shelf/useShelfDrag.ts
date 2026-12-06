@@ -9,6 +9,8 @@ export interface ShelfDragOptions {
   onBookLifted: (bookId: number, rect: DOMRect) => void;
   /** The finger dragged the book at `bookIndex` in `books` to `x`, `y` on screen. */
   onBookDrag: (bookIndex: number, x: number, y: number) => void;
+  /** The finger let go of a dragged book: the book is dropped. */
+  onBookDropped: () => void;
   /** The drag ended: the finger let go, or the browser took the touch over. */
   onBookDragEnd: () => void;
 }
@@ -86,7 +88,7 @@ function preventDefault(event: Event) {
  * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, onBookLifted, onBookDrag, onBookDragEnd } = options;
+  const { books, onBookLifted, onBookDrag, onBookDropped, onBookDragEnd } = options;
 
   const bookTileTouch = shallowRef<BookTileTouch | null>(null);
 
@@ -176,7 +178,9 @@ export function useShelfDrag(options: ShelfDragOptions) {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
-      if (!bookTileTouch.value.dragging) {
+      if (bookTileTouch.value.dragging) {
+        onBookDropped();
+      } else {
         onBookLifted(bookTileTouch.value.book.id, bookTileTouch.value.rect);
       }
     }

@@ -70,7 +70,8 @@ function toggleCollapsed() {
   }
 }
 
-const { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBookToEdge } = useShelfBooks(props);
+const { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBook, moveBookToEdge } =
+  useShelfBooks(props);
 
 const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
 
@@ -82,8 +83,11 @@ const {
   tiles,
   heldBook,
   onTouchStart,
-} = useShelfGrid(gridEl, books, (bookId, rect) =>
-  openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
+} = useShelfGrid(
+  gridEl,
+  books,
+  (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
+  moveBook,
 );
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));

@@ -325,7 +325,7 @@ describe("BookShelf", () => {
     expect(cover.classes()).not.toContain("grid-cover-held");
   });
 
-  it("shows a dragged book in the cell under the finger, and back in its own once the finger lets go", async () => {
+  it("shows a dragged book in the cell under the finger, and back in its own once the browser takes the touch over", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
     const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
@@ -339,9 +339,32 @@ describe("BookShelf", () => {
     await nextTick();
     expect(shownIds()).toEqual([2, 1]);
 
-    touch("touchend", cover);
+    touch("touchcancel", cover);
     await nextTick();
     expect(shownIds()).toEqual([1, 2]);
+    expect(reorderShelfItem).not.toHaveBeenCalled();
+  });
+
+  it("keeps a book where the finger drops it, and saves its new place", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
+    getShelfBooks.mockResolvedValue(page([books[1]!, books[0]!]));
+
+    // Drags the second book into the first cell, as in the test above
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover, 30, 0);
+    await hold();
+    touch("touchmove", cover, 0, 0);
+    touch("touchend", cover);
+    await flush();
+
+    expect(shownIds()).toEqual([2, 1]);
+    expect(reorderShelfItem).toHaveBeenCalledWith("reading:started", {
+      moved_book_id: 2,
+      book_id_before: null,
+      book_id_after: 1,
+    });
   });
 
   it.each([

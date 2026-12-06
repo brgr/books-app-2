@@ -98,7 +98,7 @@ export function useShelfBooks(options: ShelfBooksOptions) {
    */
   const isReorderBlocked = computed(() => isFiltered.value || isLoadingMore.value || loadError.value !== null);
 
-  const { books, isSaving, canReorder, saveBookAt, moveBookToEdge } = useShelfReorder({
+  const { books, isSaving, canReorder, moveBook, moveBookToEdge } = useShelfReorder({
     loadedBooks: filteredBooks,
     hasMore,
     shelf: options.shelf,
@@ -108,5 +108,5 @@ export function useShelfBooks(options: ShelfBooksOptions) {
 
   registerShelf(computed(() => ({ loaded: loaded.value, count: filteredBooks.value.length })));
 
-  return { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, saveBookAt, moveBookToEdge };
+  return { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBook, moveBookToEdge };
 }

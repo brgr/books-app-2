@@ -13,6 +13,7 @@ export function useShelfGrid(
   gridEl: Ref<HTMLElement | null>,
   books: Ref<Book[]>,
   onBookLifted: ShelfDragOptions["onBookLifted"],
+  onBookDropped: (from: number, to: number) => void,
 ) {
   const { layout, style } = useGridLayout(
     gridEl,
@@ -84,6 +85,13 @@ export function useShelfGrid(
     }
   }
 
+  /** Reports that the dragged book was dropped: `from` is its index in `books`, `to` the cell it's now dropped into. */
+  function dropBookBeingDragged() {
+    if (bookBeingDragged.value) {
+      onBookDropped(bookBeingDragged.value.from, bookBeingDragged.value.to);
+    }
+  }
+
   /** Shows all books in their own cells again. */
   function clearBookBeingDragged() {
     bookBeingDragged.value = null;
@@ -93,6 +101,7 @@ export function useShelfGrid(
     books,
     onBookLifted,
     onBookDrag: showBookBeingDragged,
+    onBookDropped: dropBookBeingDragged,
     onBookDragEnd: clearBookBeingDragged,
   });
 

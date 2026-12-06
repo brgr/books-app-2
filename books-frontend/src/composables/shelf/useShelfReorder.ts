@@ -68,25 +68,31 @@ export function useShelfReorder(options: ShelfReorderOptions) {
     }
   }
 
-  /** Saves the place of the book at `index` of `books`, where it was just moved, between its new neighbors. */
-  async function saveBookAt(index: number) {
-    if (!canReorder.value) {
+  /** Moves the book at index `from` in `books` to index `to`, and saves its new place between its neighbors. */
+  async function moveBook(from: number, to: number) {
+    if (from === to || !canReorder.value) {
       return;
     }
 
-    const list = books.value;
-    const movedBook = list[index];
+    const previousBooks = [...books.value];
+    const updatedBooks = [...previousBooks];
+    const [movedBook] = updatedBooks.splice(from, 1);
+
     if (!movedBook) {
       return;
     }
-    const beforeBook = index > 0 ? list[index - 1] : null;
-    const afterBook = index < list.length - 1 ? list[index + 1] : null;
 
-    await persist({
-      moved_book_id: movedBook.id,
-      book_id_before: beforeBook?.id ?? null,
-      book_id_after: afterBook?.id ?? null,
-    });
+    updatedBooks.splice(to, 0, movedBook);
+    books.value = updatedBooks;
+
+    await persist(
+      {
+        moved_book_id: movedBook.id,
+        book_id_before: updatedBooks[to - 1]?.id ?? null,
+        book_id_after: updatedBooks[to + 1]?.id ?? null,
+      },
+      previousBooks,
+    );
   }
 
   /** Moves a book to the top or bottom of the shelf. */
@@ -116,5 +122,5 @@ export function useShelfReorder(options: ShelfReorderOptions) {
     await persist({ moved_book_id: bookId, edge }, previousBooks);
   }
 
-  return { books, isSaving, canReorder, saveBookAt, moveBookToEdge };
+  return { books, isSaving, canReorder, moveBook, moveBookToEdge };
 }
