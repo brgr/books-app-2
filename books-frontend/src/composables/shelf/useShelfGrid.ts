@@ -28,10 +28,10 @@ export function useShelfGrid(
 
   /**
    * While a book is dragged, the grid shows it in the cell under the finger, to see where it will go.
-   * `from` is the book's original index in `books`, `to` is the cell it's currently shown in.
+   * `originalBookIndex` is the book's index in `books`, `to` is the cell it's currently shown in.
    * If no book is dragged, `bookBeingDragged` is null.
    */
-  const bookBeingDragged = shallowRef<{ from: number; to: number } | null>(null);
+  const bookBeingDragged = shallowRef<{ originalBookIndex: number; to: number } | null>(null);
 
   /**
    * The books as the grid shows them.
@@ -43,7 +43,7 @@ export function useShelfGrid(
     const shown = books.value.map((book, index) => ({ book, index }));
 
     if (bookBeingDragged.value) {
-      shown.splice(bookBeingDragged.value.to, 0, ...shown.splice(bookBeingDragged.value.from, 1));
+      shown.splice(bookBeingDragged.value.to, 0, ...shown.splice(bookBeingDragged.value.originalBookIndex, 1));
     }
 
     return shown;
@@ -101,10 +101,13 @@ export function useShelfGrid(
    */
   const copyOfBookTileBeingDraggedEl = useTemplateRef<HTMLElement>("copyOfBookTileBeingDraggedEl");
 
-  /** Shows a copy of the book at index `from` in `books` over its cell, to follow the finger or mouse from `x`, `y`. */
-  function showCopyOfBookTileBeingDragged(from: number, x: number, y: number) {
-    const tile = gridEl.value?.querySelector<HTMLElement>(`[data-index="${from}"]`);
-    const book = books.value[from];
+  /**
+   * Shows a copy of the book at index `originalBookIndex` in `books` over its cell, to follow the finger or mouse from
+   * `x`, `y`.
+   */
+  function showCopyOfBookTileBeingDragged(originalBookIndex: number, x: number, y: number) {
+    const tile = gridEl.value?.querySelector<HTMLElement>(`[data-index="${originalBookIndex}"]`);
+    const book = books.value[originalBookIndex];
     if (tile && book) {
       copyOfBookTileBeingDragged.value = { book, rect: tile.getBoundingClientRect(), startX: x, startY: y };
     }
@@ -155,30 +158,33 @@ export function useShelfGrid(
   }
 
   /**
-   * Shows the book at index `from` in `books` in the cell at `x`, `y` on screen, shifting the books in between by one
-   * cell. Scrolls the page while `y` is near its top or bottom edge.
+   * Shows the book at index `originalBookIndex` in `books` in the cell at `x`, `y` on screen, shifting the books in
+   * between by one cell. Scrolls the page while `y` is near its top or bottom edge.
    */
-  function showBookBeingDragged(from: number, x: number, y: number) {
+  function showBookBeingDragged(originalBookIndex: number, x: number, y: number) {
     if (currentDrag) {
       moveCopyOfBookTileBeingDragged(x, y);
     } else {
-      showCopyOfBookTileBeingDragged(from, x, y);
+      showCopyOfBookTileBeingDragged(originalBookIndex, x, y);
     }
 
-    currentDrag = { originalBookIndex: from, x, y };
+    currentDrag = { originalBookIndex, x, y };
     const to = indexAtPoint(x, y);
     // Only when the book goes to another cell: each new value redraws the grid, and in Firefox and Safari, a redraw
     // puts books still sliding aside right at their end
     if (to !== null && to !== bookBeingDragged.value?.to) {
-      bookBeingDragged.value = { from, to };
+      bookBeingDragged.value = { originalBookIndex, to };
     }
     scrollWhileDragging.scrollFor(y);
   }
 
-  /** Reports that the dragged book was dropped: `from` is its index in `books`, `to` the cell it's now dropped into. */
+  /**
+   * Reports that the dragged book was dropped: `originalBookIndex` is its index in `books`, `to` the cell it's now
+   * dropped into.
+   */
   function dropBookBeingDragged() {
     if (bookBeingDragged.value) {
-      onBookDropped(bookBeingDragged.value.from, bookBeingDragged.value.to);
+      onBookDropped(bookBeingDragged.value.originalBookIndex, bookBeingDragged.value.to);
     }
   }
 
