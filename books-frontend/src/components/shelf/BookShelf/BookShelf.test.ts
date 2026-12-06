@@ -311,18 +311,18 @@ describe("BookShelf", () => {
     expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
   });
 
-  it("shows a held book lifted until the finger lets go", async () => {
+  it("shows a book as held until the finger lets go", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
 
     const cover = wrapper.findAll(".grid-cover-link")[1]!;
     touch("touchstart", cover.element);
     await hold();
-    expect(cover.classes()).toContain("grid-cover-lifted");
+    expect(cover.classes()).toContain("grid-cover-held");
 
     touch("touchend", cover.element);
     await nextTick();
-    expect(cover.classes()).not.toContain("grid-cover-lifted");
+    expect(cover.classes()).not.toContain("grid-cover-held");
   });
 
   it.each([

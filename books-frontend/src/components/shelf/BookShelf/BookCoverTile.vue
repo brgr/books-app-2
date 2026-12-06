@@ -9,9 +9,9 @@ const props = withDefaults(
     book: Book;
     href: string;
     showProgress?: boolean;
-    lifted?: boolean;
+    held?: boolean;
   }>(),
-  { showProgress: false, lifted: false },
+  { showProgress: false, held: false },
 );
 
 const emit = defineEmits<{
@@ -76,7 +76,7 @@ const showBadge = computed(
       :href="href"
       draggable="false"
       class="grid-cover-link"
-      :class="{ 'grid-cover-lifted': lifted }"
+      :class="{ 'grid-cover-held': held }"
       @click="onClick"
       @contextmenu="onContextMenu"
       @touchstart.passive="setTouchActive(true)"
@@ -240,7 +240,7 @@ const showBadge = computed(
   top: 6px;
 }
 
-.grid-cover-lifted {
+.grid-cover-held {
   z-index: 1;
   transform: scale(1.06);
   filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));

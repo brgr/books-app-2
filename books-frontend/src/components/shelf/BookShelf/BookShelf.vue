@@ -77,7 +77,7 @@ const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
 
 const contextMenuBook = computed(() => books.value.find((book) => book.id === contextMenu.value.bookId) ?? null);
 
-const { liftedBook, onTouchStart } = useShelfDrag({
+const { heldBook, onTouchStart } = useShelfDrag({
   books,
   onBookRelease: (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
 });
@@ -183,7 +183,7 @@ async function handleContextRemove() {
           :book="book"
           :href="router.resolve(detailRoute(book.id)).href"
           :show-progress="showProgress"
-          :lifted="book.id === liftedBook?.id"
+          :held="book.id === heldBook?.id"
           @click="openBook"
           @menu="openContextMenu"
         />

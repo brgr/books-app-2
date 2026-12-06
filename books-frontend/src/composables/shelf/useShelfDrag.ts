@@ -5,12 +5,12 @@ import { swallowNextClick } from "../../utils/click";
 export interface ShelfDragOptions {
   /** The books in the grid, in the order shown. */
   books: Ref<Book[]>;
-  /** The finger let go of a lifted book; `rect` is where the book sits on screen. */
+  /** The finger let go of a held book; `rect` is where the book sits on screen. */
   onBookRelease: (bookId: number, rect: DOMRect) => void;
 }
 
 /**
- * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is lifted.
+ * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is held.
  */
 const longPressMs = 350;
 
@@ -20,19 +20,19 @@ const longPressMs = 350;
 const longPressMoveThreshold = 10;
 
 /**
- * How far, in CSS pixels, the finger must move from where it first touched to start dragging a lifted book. More than
+ * How far, in CSS pixels, the finger must move from where it first touched to start dragging a held book. More than
  * `longPressMoveThreshold`, which the finger may already have wandered during the hold.
  */
 const dragThreshold = longPressMoveThreshold + 6;
 
 /**
- * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd lift the
+ * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd hold the
  * book).
  * Letting go at this point would result in a tap, moving the finger would result in a scroll, and keeping it
- * pressed would result in lifting the book.
+ * pressed would result in holding the book.
  */
 interface OngoingPress {
-  lifted: false;
+  held: false;
   book: Book;
   tile: HTMLElement;
   startX: number;
@@ -40,20 +40,20 @@ interface OngoingPress {
   timer: ReturnType<typeof setTimeout>;
 }
 
-/** A long press, which means the book was lifted. */
+/** A long press, which means the book is held. */
 interface LongPress {
-  lifted: true;
+  held: true;
   dragging: false;
   book: Book;
-  /** Where the book sat on screen when it was lifted. */
+  /** Where the book sat on screen when it was first held. */
   rect: DOMRect;
   startX: number;
   startY: number;
 }
 
-/** A lifted book that the finger moved away from where it was lifted. */
+/** A held book that the finger moved away from where it was held. */
 interface Drag {
-  lifted: true;
+  held: true;
   dragging: true;
   book: Book;
 }
@@ -73,7 +73,7 @@ function preventDefault(event: Event) {
 }
 
 /**
- * Lifts a book in the grid when a finger holds it.
+ * Shows a book in the grid as held while a finger holds it.
  * It also swallows the click that letting go of such a book sends. Such a click must not open the book.
  *
  * Each tile carries its index in `books` as `data-index`.
@@ -83,8 +83,8 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
   const bookTileTouch = shallowRef<BookTileTouch | null>(null);
 
-  /** The book a finger holds lifted, until it lets go. */
-  const liftedBook = computed(() => (bookTileTouch.value?.lifted ? bookTileTouch.value.book : null));
+  /** The book a finger holds, until it lets go. */
+  const heldBook = computed(() => (bookTileTouch.value?.held ? bookTileTouch.value.book : null));
 
   function onTouchStart(event: TouchEvent) {
     endTouch();
@@ -96,27 +96,27 @@ export function useShelfDrag(options: ShelfDragOptions) {
     }
 
     bookTileTouch.value = {
-      lifted: false,
+      held: false,
       book,
       tile,
       startX: touch.clientX,
       startY: touch.clientY,
-      timer: setTimeout(lift, longPressMs),
+      timer: setTimeout(hold, longPressMs),
     };
-    // Not passive, so the page can be kept from scrolling once the book is lifted
+    // Not passive, so the page can be kept from scrolling once the book is held
     document.addEventListener("touchmove", onTouchMove, { passive: false });
     document.addEventListener("touchend", onTouchEnd, { passive: false });
     document.addEventListener("touchcancel", endTouch);
   }
 
-  function lift() {
-    if (!bookTileTouch.value || bookTileTouch.value.lifted) {
+  function hold() {
+    if (!bookTileTouch.value || bookTileTouch.value.held) {
       return;
     }
 
     const { book, tile, startX, startY } = bookTileTouch.value;
-    // The menu needs the tile's normal size, so measure it before the tile is drawn lifted, which makes it larger
-    bookTileTouch.value = { lifted: true, dragging: false, book, rect: tile.getBoundingClientRect(), startX, startY };
+    // The menu needs the tile's normal size, so measure it before the tile is drawn held, which makes it larger
+    bookTileTouch.value = { held: true, dragging: false, book, rect: tile.getBoundingClientRect(), startX, startY };
   }
 
   function onTouchMove(event: TouchEvent) {
@@ -126,11 +126,11 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    if (current.lifted) {
-      // While the book is lifted, the finger doesn't scroll the page
+    if (current.held) {
+      // While the book is held, the finger doesn't scroll the page
       preventDefault(event);
       if (!current.dragging && distanceMoved(current, touch) > dragThreshold) {
-        bookTileTouch.value = { lifted: true, dragging: true, book: current.book };
+        bookTileTouch.value = { held: true, dragging: true, book: current.book };
       }
 
       return;
@@ -147,7 +147,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    if (bookTileTouch.value.lifted) {
+    if (bookTileTouch.value.held) {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
@@ -159,7 +159,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function endTouch() {
-    if (bookTileTouch.value && !bookTileTouch.value.lifted) {
+    if (bookTileTouch.value && !bookTileTouch.value.held) {
       clearTimeout(bookTileTouch.value.timer);
     }
     bookTileTouch.value = null;
@@ -171,5 +171,5 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
   onBeforeUnmount(endTouch);
 
-  return { liftedBook, onTouchStart };
+  return { heldBook, onTouchStart };
 }
