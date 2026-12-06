@@ -65,10 +65,21 @@ export function useShelfGrid(gridEl: Ref<HTMLElement | null>, books: Ref<Book[]>
     return indexAt(layout.value, books.value.length, x - grid.left, y - grid.top);
   }
 
-  /** Shows the book at index `from` in `books` in the cell `to`, shifting the books in between by one cell. */
-  function showBookBeingDragged(from: number, to: number) {
-    bookBeingDragged.value = { from, to };
+  /**
+   * Shows the book at index `from` in `books` in the cell at `x`, `y` on screen, shifting the books in between by one
+   * cell.
+   */
+  function showBookBeingDragged(from: number, x: number, y: number) {
+    const to = indexAtPoint(x, y);
+    if (to !== null) {
+      bookBeingDragged.value = { from, to };
+    }
   }
 
-  return { style, tiles, indexAtPoint, showBookBeingDragged };
+  /** Shows all books in their own cells again. */
+  function clearBookBeingDragged() {
+    bookBeingDragged.value = null;
+  }
+
+  return { style, tiles, showBookBeingDragged, clearBookBeingDragged };
 }

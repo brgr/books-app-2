@@ -7,6 +7,10 @@ export interface ShelfDragOptions {
   books: Ref<Book[]>;
   /** The finger let go of a held book without moving it: the book is lifted. `rect` is where the book sits on screen. */
   onBookLifted: (bookId: number, rect: DOMRect) => void;
+  /** The finger dragged the book at `bookIndex` in `books` to `x`, `y` on screen. */
+  onBookDrag: (bookIndex: number, x: number, y: number) => void;
+  /** The drag ended: the finger let go, or the browser took the touch over. */
+  onBookDragEnd: () => void;
 }
 
 /**
@@ -34,6 +38,7 @@ const dragThreshold = longPressMoveThreshold + 6;
 interface OngoingPress {
   held: false;
   book: Book;
+  bookIndex: number;
   tile: HTMLElement;
   startX: number;
   startY: number;
@@ -45,6 +50,7 @@ interface LongPress {
   held: true;
   dragging: false;
   book: Book;
+  bookIndex: number;
   /** Where the book sat on screen when it was first held. */
   rect: DOMRect;
   startX: number;
@@ -56,6 +62,7 @@ interface Drag {
   held: true;
   dragging: true;
   book: Book;
+  bookIndex: number;
 }
 
 /** A finger on a book, from the first contact until it lets go. */
@@ -79,7 +86,7 @@ function preventDefault(event: Event) {
  * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, onBookLifted } = options;
+  const { books, onBookLifted, onBookDrag, onBookDragEnd } = options;
 
   const bookTileTouch = shallowRef<BookTileTouch | null>(null);
 
@@ -88,9 +95,12 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
   function onTouchStart(event: TouchEvent) {
     endTouch();
+
     const touch = event.touches[0];
     const tile = (event.target as Element | null)?.closest<HTMLElement>("[data-index]");
-    const book = books.value[Number(tile?.dataset.index)];
+    const bookIndex = Number(tile?.dataset.index);
+    const book = books.value[bookIndex];
+
     if (event.touches.length !== 1 || !touch || !tile || !book) {
       return;
     }
@@ -98,6 +108,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
     bookTileTouch.value = {
       held: false,
       book,
+      bookIndex,
       tile,
       startX: touch.clientX,
       startY: touch.clientY,
@@ -114,9 +125,17 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    const { book, tile, startX, startY } = bookTileTouch.value;
+    const { book, bookIndex, tile, startX, startY } = bookTileTouch.value;
     // The menu needs the tile's normal size, so measure it before the tile is drawn held, which makes it larger
-    bookTileTouch.value = { held: true, dragging: false, book, rect: tile.getBoundingClientRect(), startX, startY };
+    bookTileTouch.value = {
+      held: true,
+      dragging: false,
+      book,
+      bookIndex,
+      rect: tile.getBoundingClientRect(),
+      startX,
+      startY,
+    };
   }
 
   function onTouchMove(event: TouchEvent) {
@@ -129,9 +148,15 @@ export function useShelfDrag(options: ShelfDragOptions) {
     if (current.held) {
       // While the book is held, the finger doesn't scroll the page
       preventDefault(event);
-      if (!current.dragging && distanceMoved(current, touch) > dragThreshold) {
-        bookTileTouch.value = { held: true, dragging: true, book: current.book };
+
+      if (!current.dragging) {
+        if (distanceMoved(current, touch) <= dragThreshold) {
+          return;
+        }
+        bookTileTouch.value = { held: true, dragging: true, book: current.book, bookIndex: current.bookIndex };
       }
+
+      onBookDrag(current.bookIndex, touch.clientX, touch.clientY);
 
       return;
     }
@@ -162,6 +187,10 @@ export function useShelfDrag(options: ShelfDragOptions) {
     if (bookTileTouch.value && !bookTileTouch.value.held) {
       clearTimeout(bookTileTouch.value.timer);
     }
+    if (bookTileTouch.value?.held && bookTileTouch.value.dragging) {
+      onBookDragEnd();
+    }
+
     bookTileTouch.value = null;
 
     document.removeEventListener("touchmove", onTouchMove);

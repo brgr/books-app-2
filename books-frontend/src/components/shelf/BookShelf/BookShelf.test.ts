@@ -325,6 +325,25 @@ describe("BookShelf", () => {
     expect(cover.classes()).not.toContain("grid-cover-held");
   });
 
+  it("shows a dragged book in the cell under the finger, and back in its own once the finger lets go", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
+
+    // The finger moves from x = 30 to x = 0: far enough to drag the book. jsdom gives the grid no width, so x = 0 is
+    // in the first cell
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover, 30, 0);
+    await hold();
+    touch("touchmove", cover, 0, 0);
+    await nextTick();
+    expect(shownIds()).toEqual([2, 1]);
+
+    touch("touchend", cover);
+    await nextTick();
+    expect(shownIds()).toEqual([1, 2]);
+  });
+
   it.each([
     { view: "list", edge: "top", bookId: 2, hasMore: false, expected: [2, 1] },
     { view: "grid", edge: "top", bookId: 2, hasMore: false, expected: [2, 1] },

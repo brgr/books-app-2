@@ -77,13 +77,15 @@ const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
 
 const contextMenuBook = computed(() => books.value.find((book) => book.id === contextMenu.value.bookId) ?? null);
 
+const gridEl = ref<HTMLElement | null>(null);
+const { style: gridStyle, tiles, showBookBeingDragged, clearBookBeingDragged } = useShelfGrid(gridEl, books);
+
 const { heldBook, onTouchStart } = useShelfDrag({
   books,
   onBookLifted: (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
+  onBookDrag: showBookBeingDragged,
+  onBookDragEnd: clearBookBeingDragged,
 });
-
-const gridEl = ref<HTMLElement | null>(null);
-const { style: gridStyle, tiles } = useShelfGrid(gridEl, books);
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 
