@@ -237,8 +237,13 @@ describe("BookShelf", () => {
     target.dispatchEvent(event);
   }
 
-  /** Waits out the long press that picks a book up. */
-  async function hold() {
+  /**
+   * Keeps the finger still until the book under it is held.
+   *
+   * Resting a finger on a book for a while without moving it is a long press. After a long press, the book is held:
+   * letting go then lifts it and opens its menu, moving the finger drags it.
+   */
+  async function waitUntilHeld() {
     await new Promise((resolve) => setTimeout(resolve, 400));
     await nextTick();
   }
@@ -254,7 +259,7 @@ describe("BookShelf", () => {
 
       const tile = wrapper.findAll(".grid-item")[1]!.element;
       touch("touchstart", tile.querySelector(".grid-cover-link")!);
-      await hold();
+      await waitUntilHeld();
       expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
 
       touch("touchend", tile);
@@ -267,13 +272,13 @@ describe("BookShelf", () => {
     },
   );
 
-  it("views a picked-up book when it is tapped", async () => {
+  it("views a lifted book when it is tapped", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
 
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
     touch("touchstart", cover);
-    await hold();
+    await waitUntilHeld();
     touch("touchend", cover);
     await nextTick();
 
@@ -292,7 +297,7 @@ describe("BookShelf", () => {
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
     touch("touchstart", cover);
     touch("touchmove", cover, 0, 30);
-    await hold();
+    await waitUntilHeld();
 
     expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
   });
@@ -303,7 +308,7 @@ describe("BookShelf", () => {
 
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
     touch("touchstart", cover);
-    await hold();
+    await waitUntilHeld();
     touch("touchmove", cover, 0, 30);
     touch("touchend", cover);
     await nextTick();
@@ -317,7 +322,7 @@ describe("BookShelf", () => {
 
     const cover = wrapper.findAll(".grid-cover-link")[1]!;
     touch("touchstart", cover.element);
-    await hold();
+    await waitUntilHeld();
     expect(cover.classes()).toContain("grid-cover-held");
 
     touch("touchend", cover.element);
@@ -334,7 +339,7 @@ describe("BookShelf", () => {
     // in the first cell
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
     touch("touchstart", cover, 30, 0);
-    await hold();
+    await waitUntilHeld();
     touch("touchmove", cover, 0, 0);
     await nextTick();
     expect(shownIds()).toEqual([2, 1]);
@@ -354,7 +359,7 @@ describe("BookShelf", () => {
     // Drags the second book into the first cell, as in the test above
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
     touch("touchstart", cover, 30, 0);
-    await hold();
+    await waitUntilHeld();
     touch("touchmove", cover, 0, 0);
     touch("touchend", cover);
     await flush();

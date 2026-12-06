@@ -22,8 +22,8 @@ export function useShelfReorder(options: ShelfReorderOptions) {
   const { loadedBooks, hasMore, shelf, isReorderBlocked, refresh } = options;
 
   /**
-   * The shelf's books as shown: a copy of `loadedBooks` that a move changes right away, before it is saved. Dragging a
-   * book reorders this very array.
+   * The shelf's books as shown: a copy of `loadedBooks` that a move changes right away, before it is saved. Dropping a
+   * dragged book reorders this very array.
    */
   const books = ref<Book[]>([]) as Ref<Book[]>;
 
