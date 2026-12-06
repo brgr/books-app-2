@@ -82,6 +82,7 @@ const {
   style: gridStyle,
   tiles,
   heldBook,
+  copyOfBookTileBeingDragged,
   onTouchStart,
   onPointerDown,
 } = useShelfGrid(
@@ -193,7 +194,8 @@ async function handleContextRemove() {
             :book="book"
             :href="router.resolve(detailRoute(book.id)).href"
             :show-progress="showProgress"
-            :held="book.id === heldBook?.id"
+            :class="{ 'grid-tile-dragged': book.id === copyOfBookTileBeingDragged?.book.id }"
+            :held="book.id === heldBook?.id && book.id !== copyOfBookTileBeingDragged?.book.id"
             @click="openBook"
             @menu="openContextMenu"
           />
@@ -231,6 +233,28 @@ async function handleContextRemove() {
         />
       </template>
     </BookContextMenu>
+
+    <!-- The book being dragged, shown under the finger or mouse while its cell in the grid stays empty -->
+    <Teleport to="body">
+      <div
+        v-if="copyOfBookTileBeingDragged"
+        ref="copyOfBookTileBeingDraggedEl"
+        class="copy-of-book-tile-being-dragged"
+        :style="{
+          left: `${copyOfBookTileBeingDragged.rect.left}px`,
+          top: `${copyOfBookTileBeingDragged.rect.top}px`,
+          width: `${copyOfBookTileBeingDragged.rect.width}px`,
+          height: `${copyOfBookTileBeingDragged.rect.height}px`,
+        }"
+      >
+        <BookCoverTile
+          :book="copyOfBookTileBeingDragged.book"
+          :href="router.resolve(detailRoute(copyOfBookTileBeingDragged.book.id)).href"
+          :show-progress="showProgress"
+          held
+        />
+      </div>
+    </Teleport>
   </section>
 </template>
 
@@ -283,6 +307,17 @@ async function handleContextRemove() {
 
 .grid-tile-move {
   transition: transform 230ms ease-out;
+}
+
+/* The cell of the book being dragged, where it will drop, stays empty: the book is shown under the finger or mouse */
+.grid-tile-dragged {
+  visibility: hidden;
+}
+
+.copy-of-book-tile-being-dragged {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

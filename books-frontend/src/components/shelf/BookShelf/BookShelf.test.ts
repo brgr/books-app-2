@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount, type VueWrapper } from "@vue/test-utils";
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { defineComponent, h, nextTick, ref } from "vue";
 import BookShelf from "./BookShelf.vue";
@@ -230,6 +230,17 @@ describe("BookShelf", () => {
     expect(wrapper.findComponent({ name: "BookContextMenu" }).exists()).toBe(true);
   });
 
+  /**
+   * The ids of the books the grid shows, in order. A book being dragged also shows under the finger or mouse, outside
+   * the grid: that one isn't counted.
+   */
+  function shownIds(wrapper: VueWrapper) {
+    return wrapper
+      .findAllComponents(BookCoverTile)
+      .filter((tile) => tile.element.closest(".books-grid"))
+      .map((tile) => tile.props().book.id);
+  }
+
   /** Sends a touch event from `target`: a finger at `x`/`y`, or none left for `touchend`. */
   function touch(type: string, target: EventTarget, x = 0, y = 0) {
     const event = new Event(type, { bubbles: true, cancelable: true });
@@ -333,7 +344,6 @@ describe("BookShelf", () => {
   it("shows a dragged book in the cell under the finger, and back in its own once the browser takes the touch over", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
-    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
 
     // The finger moves from x = 30 to x = 0: far enough to drag the book. jsdom gives the grid no width, so x = 0 is
     // in the first cell
@@ -342,18 +352,41 @@ describe("BookShelf", () => {
     await waitUntilHeld();
     touch("touchmove", cover, 0, 0);
     await nextTick();
-    expect(shownIds()).toEqual([2, 1]);
+    expect(shownIds(wrapper)).toEqual([2, 1]);
 
     touch("touchcancel", cover);
     await nextTick();
-    expect(shownIds()).toEqual([1, 2]);
+    expect(shownIds(wrapper)).toEqual([1, 2]);
     expect(reorderShelfItem).not.toHaveBeenCalled();
+  });
+
+  it("shows a book being dragged under the finger, and its cell empty", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+    const copyOfBookTileBeingDragged = () => document.querySelector<HTMLElement>(".copy-of-book-tile-being-dragged");
+
+    // Drags the second book into the first cell, as in the test above, then on by 5 px to the right and 10 px down
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover, 30, 0);
+    await waitUntilHeld();
+    touch("touchmove", cover, 0, 0);
+    await nextTick();
+    touch("touchmove", cover, 5, 10);
+    await nextTick();
+
+    expect(copyOfBookTileBeingDragged()?.textContent).toContain("Europe");
+    expect(copyOfBookTileBeingDragged()?.style.transform).toBe("translate(5px, 10px)");
+    expect(wrapper.find(".grid-tile-dragged").text()).toContain("Europe");
+
+    touch("touchend", cover);
+    await nextTick();
+    expect(copyOfBookTileBeingDragged()).toBeNull();
+    expect(wrapper.find(".grid-tile-dragged").exists()).toBe(false);
   });
 
   it("keeps a book where the finger drops it, and saves its new place", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
-    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
     getShelfBooks.mockResolvedValue(page([books[1]!, books[0]!]));
 
     // Drags the second book into the first cell, as in the test above
@@ -364,7 +397,7 @@ describe("BookShelf", () => {
     touch("touchend", cover);
     await flush();
 
-    expect(shownIds()).toEqual([2, 1]);
+    expect(shownIds(wrapper)).toEqual([2, 1]);
     expect(reorderShelfItem).toHaveBeenCalledWith("reading:started", {
       moved_book_id: 2,
       book_id_before: null,
@@ -382,19 +415,18 @@ describe("BookShelf", () => {
   it("drags a book with the mouse, keeps it where it's let go, and saves its new place without opening it", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
-    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
 
     // Drags the second book into the first cell, as with the finger above, but without holding it first
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element as HTMLElement;
     mouse("pointerdown", cover, 30, 0);
     mouse("pointermove", cover, 0, 0);
     await nextTick();
-    expect(shownIds()).toEqual([2, 1]);
+    expect(shownIds(wrapper)).toEqual([2, 1]);
 
     mouse("pointerup", cover, 0, 0);
     cover.click();
     await nextTick();
-    expect(shownIds()).toEqual([2, 1]);
+    expect(shownIds(wrapper)).toEqual([2, 1]);
     expect(reorderShelfItem).toHaveBeenCalledWith("reading:started", {
       moved_book_id: 2,
       book_id_before: null,
@@ -441,7 +473,6 @@ describe("BookShelf", () => {
   it("keeps a held book in its cell while the shelf can't be reordered", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
-    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
 
     // The shelf can't be reordered while an earlier move is still being saved
     vi.mocked(reorderShelfItem).mockImplementationOnce(() => new Promise<void>(() => {}));
@@ -449,7 +480,7 @@ describe("BookShelf", () => {
     await nextTick();
     wrapper.findComponent(BookContextMenu).vm.$emit("move", "top");
     await nextTick();
-    expect(shownIds()).toEqual([2, 1]);
+    expect(shownIds(wrapper)).toEqual([2, 1]);
 
     // Tries to drag the second book into the first cell, as in the tests above
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
@@ -458,7 +489,7 @@ describe("BookShelf", () => {
     touch("touchmove", cover, 0, 0);
     await nextTick();
 
-    expect(shownIds()).toEqual([2, 1]);
+    expect(shownIds(wrapper)).toEqual([2, 1]);
   });
 
   it.each([

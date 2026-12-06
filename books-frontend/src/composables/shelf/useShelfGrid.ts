@@ -1,10 +1,10 @@
-import { computed, shallowRef, type Ref } from "vue";
+import { computed, type Ref, shallowRef, useTemplateRef } from "vue";
 import type { Book } from "../../api/types";
 import { indexAt, indexRange } from "./gridLayout";
 import { useGridLayout } from "./useGridLayout";
 import { useRowsNearScreen } from "./useRowsNearScreen";
 import { useScrollWhileDragging } from "./useScrollWhileDragging";
-import { useShelfDrag, type ShelfDragOptions } from "./useShelfDrag";
+import { type ShelfDragOptions, useShelfDrag } from "./useShelfDrag";
 
 /**
  * Lays out the grid `gridEl` for `books`, finds the books to render: those in the rows near the screen, and lets a finger
@@ -85,10 +85,47 @@ export function useShelfGrid(
   });
 
   /**
+   * The copy of the book being dragged that follows the finger or mouse: which book, where its cell was on screen when
+   * the drag started, and where the finger or mouse was then. Null while no book is dragged.
+   */
+  const copyOfBookTileBeingDragged = shallowRef<{ book: Book; rect: DOMRect; startX: number; startY: number } | null>(
+    null,
+  );
+
+  /**
+   * The copy's element, `ref="copyOfBookTileBeingDraggedEl"` in the template. Each move shifts it directly, without
+   * redrawing the grid.
+   */
+  const copyOfBookTileBeingDraggedEl = useTemplateRef<HTMLElement>("copyOfBookTileBeingDraggedEl");
+
+  /** Shows a copy of the book at index `from` in `books` over its cell, to follow the finger or mouse from `x`, `y`. */
+  function showCopyOfBookTileBeingDragged(from: number, x: number, y: number) {
+    const tile = gridEl.value?.querySelector<HTMLElement>(`[data-index="${from}"]`);
+    const book = books.value[from];
+    if (tile && book) {
+      copyOfBookTileBeingDragged.value = { book, rect: tile.getBoundingClientRect(), startX: x, startY: y };
+    }
+  }
+
+  /** Moves the copy of the book being dragged by as much as the finger or mouse moved since the drag started. */
+  function moveCopyOfBookTileBeingDragged(x: number, y: number) {
+    const copy = copyOfBookTileBeingDragged.value;
+    if (copy && copyOfBookTileBeingDraggedEl.value) {
+      copyOfBookTileBeingDraggedEl.value.style.transform = `translate(${x - copy.startX}px, ${y - copy.startY}px)`;
+    }
+  }
+
+  /**
    * Shows the book at index `from` in `books` in the cell at `x`, `y` on screen, shifting the books in between by one
    * cell. Scrolls the page while `y` is near its top or bottom edge.
    */
   function showBookBeingDragged(from: number, x: number, y: number) {
+    if (copyOfBookTileBeingDragged.value) {
+      moveCopyOfBookTileBeingDragged(x, y);
+    } else {
+      showCopyOfBookTileBeingDragged(from, x, y);
+    }
+
     currentDrag = { originalBookIndex: from, x, y };
     const to = indexAtPoint(x, y);
     // Only when the book goes to another cell: each new value redraws the grid, and in Firefox and Safari, a redraw
@@ -109,6 +146,7 @@ export function useShelfGrid(
   /** Shows all books in their own cells again, and stops scrolling the page. */
   function clearBookBeingDragged() {
     bookBeingDragged.value = null;
+    copyOfBookTileBeingDragged.value = null;
     currentDrag = null;
     scrollWhileDragging.stop();
   }
@@ -122,5 +160,5 @@ export function useShelfGrid(
     onBookDragEnd: clearBookBeingDragged,
   });
 
-  return { style, tiles, heldBook, onTouchStart, onPointerDown };
+  return { style, tiles, heldBook, copyOfBookTileBeingDragged, onTouchStart, onPointerDown };
 }
