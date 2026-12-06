@@ -86,6 +86,7 @@ const {
 } = useShelfGrid(
   gridEl,
   books,
+  canReorder,
   (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
   moveBook,
 );

@@ -5,6 +5,8 @@ import { swallowNextClick } from "../../utils/click";
 export interface ShelfDragOptions {
   /** The books in the grid, in the order shown. */
   books: Ref<Book[]>;
+  /** Whether a held book may be dragged right now. */
+  canDrag: Ref<boolean>;
   /** The finger let go of a held book without moving it: the book is lifted. `rect` is where the book sits on screen. */
   onBookLifted: (bookId: number, rect: DOMRect) => void;
   /** The finger dragged the book at `bookIndex` in `books` to `x`, `y` on screen. */
@@ -88,7 +90,7 @@ function preventDefault(event: Event) {
  * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, onBookLifted, onBookDrag, onBookDropped, onBookDragEnd } = options;
+  const { books, canDrag, onBookLifted, onBookDrag, onBookDropped, onBookDragEnd } = options;
 
   const bookTileTouch = shallowRef<BookTileTouch | null>(null);
 
@@ -152,7 +154,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       preventDefault(event);
 
       if (!current.dragging) {
-        if (distanceMoved(current, touch) <= dragThreshold) {
+        if (!canDrag.value || distanceMoved(current, touch) <= dragThreshold) {
           return;
         }
         bookTileTouch.value = { held: true, dragging: true, book: current.book, bookIndex: current.bookIndex };

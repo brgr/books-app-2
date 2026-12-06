@@ -372,6 +372,29 @@ describe("BookShelf", () => {
     });
   });
 
+  it("keeps a held book in its cell while the shelf can't be reordered", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
+
+    // The shelf can't be reordered while an earlier move is still being saved
+    vi.mocked(reorderShelfItem).mockImplementationOnce(() => new Promise<void>(() => {}));
+    wrapper.findComponent(BookCoverTile).vm.$emit("menu", { bookId: 2, x: 10, y: 20 });
+    await nextTick();
+    wrapper.findComponent(BookContextMenu).vm.$emit("move", "top");
+    await nextTick();
+    expect(shownIds()).toEqual([2, 1]);
+
+    // Tries to drag the second book into the first cell, as in the tests above
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover, 30, 0);
+    await waitUntilHeld();
+    touch("touchmove", cover, 0, 0);
+    await nextTick();
+
+    expect(shownIds()).toEqual([2, 1]);
+  });
+
   it.each([
     { view: "list", edge: "top", bookId: 2, hasMore: false, expected: [2, 1] },
     { view: "grid", edge: "top", bookId: 2, hasMore: false, expected: [2, 1] },

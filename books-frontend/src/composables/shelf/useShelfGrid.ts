@@ -12,6 +12,7 @@ import { useShelfDrag, type ShelfDragOptions } from "./useShelfDrag";
 export function useShelfGrid(
   gridEl: Ref<HTMLElement | null>,
   books: Ref<Book[]>,
+  canDrag: Ref<boolean>,
   onBookLifted: ShelfDragOptions["onBookLifted"],
   onBookDropped: (from: number, to: number) => void,
 ) {
@@ -99,6 +100,7 @@ export function useShelfGrid(
 
   const { heldBook, onTouchStart } = useShelfDrag({
     books,
+    canDrag,
     onBookLifted,
     onBookDrag: showBookBeingDragged,
     onBookDropped: dropBookBeingDragged,
