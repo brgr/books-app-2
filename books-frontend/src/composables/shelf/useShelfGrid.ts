@@ -111,7 +111,7 @@ export function useShelfGrid(
     scrollWhileDragging.stop();
   }
 
-  const { heldBook, onTouchStart } = useShelfDrag({
+  const { heldBook, onTouchStart, onPointerDown } = useShelfDrag({
     books,
     canDrag,
     onBookLifted,
@@ -120,5 +120,5 @@ export function useShelfGrid(
     onBookDragEnd: clearBookBeingDragged,
   });
 
-  return { style, tiles, heldBook, onTouchStart };
+  return { style, tiles, heldBook, onTouchStart, onPointerDown };
 }

@@ -9,11 +9,11 @@ export interface ShelfDragOptions {
   canDrag: Ref<boolean>;
   /** The finger let go of a held book without moving it: the book is lifted. `rect` is where the book sits on screen. */
   onBookLifted: (bookId: number, rect: DOMRect) => void;
-  /** The finger dragged the book at `bookIndex` in `books` to `x`, `y` on screen. */
+  /** The finger or mouse dragged the book at `bookIndex` in `books` to `x`, `y` on screen. */
   onBookDrag: (bookIndex: number, x: number, y: number) => void;
-  /** The finger let go of a dragged book: the book is dropped. */
+  /** The finger or mouse button let go of a dragged book: the book is dropped. */
   onBookDropped: () => void;
-  /** The drag ended: the finger let go, or the browser took the touch over. */
+  /** The drag ended: the finger or mouse button let go, or the browser took the press over. */
   onBookDragEnd: () => void;
 }
 
@@ -60,18 +60,27 @@ interface LongPress {
   startY: number;
 }
 
-/** A held book that the finger moved away from where it was held. */
+/** The left mouse button pressed on a book. Letting go clicks the book, moving the mouse far enough drags it. */
+interface MousePress {
+  state: "left-mouse-pressed";
+  book: Book;
+  bookIndex: number;
+  startX: number;
+  startY: number;
+}
+
+/** A book that the finger or mouse moved away from where it was pressed. */
 interface Drag {
   state: "dragging";
   book: Book;
   bookIndex: number;
 }
 
-/** A finger on a book, from the first contact until it lets go. */
-type BookPress = OngoingPress | LongPress | Drag;
+/** A finger or mouse button on a book, from the first contact until it lets go. */
+type BookPress = OngoingPress | LongPress | MousePress | Drag;
 
-/** How far the finger has moved from where it first touched. */
-function distanceMoved(press: OngoingPress | LongPress, x: number, y: number) {
+/** How far the finger or mouse has moved from where it first pressed. */
+function distanceMoved(press: OngoingPress | LongPress | MousePress, x: number, y: number) {
   return Math.hypot(x - press.startX, y - press.startY);
 }
 
@@ -92,23 +101,32 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
   const bookPress = shallowRef<BookPress | null>(null);
 
-  /** The book a finger holds, until it lets go. */
+  /** The book a finger holds or the mouse drags, until it lets go. */
   const heldBook = computed(() => {
     const press = bookPress.value;
-    return press && press.state !== "touched" ? press.book : null;
+    return press?.state === "held" || press?.state === "dragging" ? press.book : null;
   });
+
+  /** The book tile that `target` is in, with its book and that book's index in `books`. Null outside a tile. */
+  function bookTileOf(target: EventTarget | null) {
+    const tile = (target as Element | null)?.closest<HTMLElement>("[data-index]");
+    const bookIndex = Number(tile?.dataset.index);
+    const book = books.value[bookIndex];
+
+    return tile && book ? { tile, book, bookIndex } : null;
+  }
+
+  // Touch
 
   function onTouchStart(event: TouchEvent) {
     endPress();
 
     const touch = event.touches[0];
-    const tile = (event.target as Element | null)?.closest<HTMLElement>("[data-index]");
-    const bookIndex = Number(tile?.dataset.index);
-    const book = books.value[bookIndex];
-
-    if (event.touches.length !== 1 || !touch || !tile || !book) {
+    const pressed = bookTileOf(event.target);
+    if (event.touches.length !== 1 || !touch || !pressed) {
       return;
     }
+    const { tile, book, bookIndex } = pressed;
 
     bookPress.value = {
       state: "touched",
@@ -149,7 +167,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    if (current.state !== "touched") {
+    if (current.state === "held" || current.state === "dragging") {
       // While the book is held, the finger doesn't scroll the page
       preventDefault(event);
       dragTo(current, touch.clientX, touch.clientY);
@@ -168,7 +186,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    if (bookPress.value.state !== "touched") {
+    if (bookPress.value.state === "held" || bookPress.value.state === "dragging") {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
@@ -181,9 +199,54 @@ export function useShelfDrag(options: ShelfDragOptions) {
     endPress();
   }
 
-  /** Drags the held book to `x`, `y` on screen, once it has moved far enough from where it was pressed. */
-  function dragTo(press: LongPress | Drag, x: number, y: number) {
-    if (press.state === "held") {
+  // Mouse
+
+  function onPointerDown(event: PointerEvent) {
+    // Touches arrive as touch events too, and are handled there
+    if (event.pointerType !== "mouse" || event.button !== 0) {
+      return;
+    }
+
+    endPress();
+
+    const pressed = bookTileOf(event.target);
+    if (!pressed) {
+      return;
+    }
+
+    bookPress.value = {
+      state: "left-mouse-pressed",
+      book: pressed.book,
+      bookIndex: pressed.bookIndex,
+      startX: event.clientX,
+      startY: event.clientY,
+    };
+    document.addEventListener("pointermove", onPointerMove);
+    document.addEventListener("pointerup", onPointerUp);
+    document.addEventListener("pointercancel", endPress);
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    const current = bookPress.value;
+    if (current?.state === "left-mouse-pressed" || current?.state === "dragging") {
+      dragTo(current, event.clientX, event.clientY);
+    }
+  }
+
+  function onPointerUp() {
+    if (bookPress.value?.state === "dragging") {
+      // Letting go would otherwise click the book and open it
+      swallowNextClick();
+      onBookDropped();
+    }
+    endPress();
+  }
+
+  // Both
+
+  /** Drags the pressed book to `x`, `y` on screen, once it has moved far enough from where it was pressed. */
+  function dragTo(press: LongPress | MousePress | Drag, x: number, y: number) {
+    if (press.state !== "dragging") {
       if (!canDrag.value || distanceMoved(press, x, y) <= dragThreshold) {
         return;
       }
@@ -193,7 +256,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
     onBookDrag(press.bookIndex, x, y);
   }
 
-  /** Ends the press: stops the drag, if there is one, and stops listening to the finger. */
+  /** Ends the press: stops the drag, if there is one, and stops listening to the finger and mouse. */
   function endPress() {
     if (bookPress.value?.state === "touched") {
       clearTimeout(bookPress.value.timer);
@@ -207,9 +270,12 @@ export function useShelfDrag(options: ShelfDragOptions) {
     document.removeEventListener("touchmove", onTouchMove);
     document.removeEventListener("touchend", onTouchEnd);
     document.removeEventListener("touchcancel", endPress);
+    document.removeEventListener("pointermove", onPointerMove);
+    document.removeEventListener("pointerup", onPointerUp);
+    document.removeEventListener("pointercancel", endPress);
   }
 
   onBeforeUnmount(endPress);
 
-  return { heldBook, onTouchStart };
+  return { heldBook, onTouchStart, onPointerDown };
 }

@@ -83,6 +83,7 @@ const {
   tiles,
   heldBook,
   onTouchStart,
+  onPointerDown,
 } = useShelfGrid(
   gridEl,
   books,
@@ -180,6 +181,7 @@ async function handleContextRemove() {
         class="books-container books-grid"
         :style="gridStyle"
         @touchstart.passive="onTouchStart"
+        @pointerdown="onPointerDown"
       >
         <BookCoverTile
           v-for="{ book, index, row } in tiles"

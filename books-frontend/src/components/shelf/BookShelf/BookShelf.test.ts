@@ -372,6 +372,49 @@ describe("BookShelf", () => {
     });
   });
 
+  /** Sends a mouse event from `target`, with the left button and the mouse at `x`/`y`. */
+  function mouse(type: string, target: EventTarget, x = 0, y = 0) {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+    Object.defineProperty(event, "pointerType", { value: "mouse" });
+    target.dispatchEvent(event);
+  }
+
+  it("drags a book with the mouse, keeps it where it's let go, and saves its new place without opening it", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+    const shownIds = () => wrapper.findAllComponents(BookCoverTile).map((tile) => tile.props().book.id);
+
+    // Drags the second book into the first cell, as with the finger above, but without holding it first
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element as HTMLElement;
+    mouse("pointerdown", cover, 30, 0);
+    mouse("pointermove", cover, 0, 0);
+    await nextTick();
+    expect(shownIds()).toEqual([2, 1]);
+
+    mouse("pointerup", cover, 0, 0);
+    cover.click();
+    await nextTick();
+    expect(shownIds()).toEqual([2, 1]);
+    expect(reorderShelfItem).toHaveBeenCalledWith("reading:started", {
+      moved_book_id: 2,
+      book_id_before: null,
+      book_id_after: 1,
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("opens a book clicked with the mouse without moving it", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element as HTMLElement;
+    mouse("pointerdown", cover, 30, 0);
+    mouse("pointerup", cover, 30, 0);
+    cover.click();
+
+    expect(push).toHaveBeenCalledWith({ name: "book-detail", params: { id: 2 }, query: { from: "/" } });
+  });
+
   it("scrolls the page while a book is dragged near the bottom edge, until the finger lets go", async () => {
     // The page scrolls in a scroller from y = 0 to y = 600 on screen
     const scroller = document.createElement("div");
