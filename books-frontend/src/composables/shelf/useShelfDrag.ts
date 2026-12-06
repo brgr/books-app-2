@@ -71,8 +71,8 @@ interface Drag {
 type BookPress = OngoingPress | LongPress | Drag;
 
 /** How far the finger has moved from where it first touched. */
-function distanceMoved(press: OngoingPress | LongPress, touch: Touch) {
-  return Math.hypot(touch.clientX - press.startX, touch.clientY - press.startY);
+function distanceMoved(press: OngoingPress | LongPress, x: number, y: number) {
+  return Math.hypot(x - press.startX, y - press.startY);
 }
 
 function preventDefault(event: Event) {
@@ -99,7 +99,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
   });
 
   function onTouchStart(event: TouchEvent) {
-    endTouch();
+    endPress();
 
     const touch = event.touches[0];
     const tile = (event.target as Element | null)?.closest<HTMLElement>("[data-index]");
@@ -122,7 +122,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
     // Not passive, so the page can be kept from scrolling once the book is held
     document.addEventListener("touchmove", onTouchMove, { passive: false });
     document.addEventListener("touchend", onTouchEnd, { passive: false });
-    document.addEventListener("touchcancel", endTouch);
+    document.addEventListener("touchcancel", endPress);
   }
 
   function hold() {
@@ -152,22 +152,14 @@ export function useShelfDrag(options: ShelfDragOptions) {
     if (current.state !== "touched") {
       // While the book is held, the finger doesn't scroll the page
       preventDefault(event);
-
-      if (current.state === "held") {
-        if (!canDrag.value || distanceMoved(current, touch) <= dragThreshold) {
-          return;
-        }
-        bookPress.value = { state: "dragging", book: current.book, bookIndex: current.bookIndex };
-      }
-
-      onBookDrag(current.bookIndex, touch.clientX, touch.clientY);
+      dragTo(current, touch.clientX, touch.clientY);
 
       return;
     }
 
     // The finger moved on before the hold completed: a scroll, which the page goes ahead with
-    if (distanceMoved(current, touch) > longPressMoveThreshold) {
-      endTouch();
+    if (distanceMoved(current, touch.clientX, touch.clientY) > longPressMoveThreshold) {
+      endPress();
     }
   }
 
@@ -186,10 +178,23 @@ export function useShelfDrag(options: ShelfDragOptions) {
         onBookLifted(bookPress.value.book.id, bookPress.value.rect);
       }
     }
-    endTouch();
+    endPress();
   }
 
-  function endTouch() {
+  /** Drags the held book to `x`, `y` on screen, once it has moved far enough from where it was pressed. */
+  function dragTo(press: LongPress | Drag, x: number, y: number) {
+    if (press.state === "held") {
+      if (!canDrag.value || distanceMoved(press, x, y) <= dragThreshold) {
+        return;
+      }
+      bookPress.value = { state: "dragging", book: press.book, bookIndex: press.bookIndex };
+    }
+
+    onBookDrag(press.bookIndex, x, y);
+  }
+
+  /** Ends the press: stops the drag, if there is one, and stops listening to the finger. */
+  function endPress() {
     if (bookPress.value?.state === "touched") {
       clearTimeout(bookPress.value.timer);
     }
@@ -201,10 +206,10 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
     document.removeEventListener("touchmove", onTouchMove);
     document.removeEventListener("touchend", onTouchEnd);
-    document.removeEventListener("touchcancel", endTouch);
+    document.removeEventListener("touchcancel", endPress);
   }
 
-  onBeforeUnmount(endTouch);
+  onBeforeUnmount(endPress);
 
   return { heldBook, onTouchStart };
 }
