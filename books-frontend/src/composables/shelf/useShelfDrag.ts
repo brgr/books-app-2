@@ -5,8 +5,8 @@ import { swallowNextClick } from "../../utils/click";
 export interface ShelfDragOptions {
   /** The books in the grid, in the order shown. */
   books: Ref<Book[]>;
-  /** The finger let go of a held book; `rect` is where the book sits on screen. */
-  onBookRelease: (bookId: number, rect: DOMRect) => void;
+  /** The finger let go of a held book without moving it: the book is lifted. `rect` is where the book sits on screen. */
+  onBookLifted: (bookId: number, rect: DOMRect) => void;
 }
 
 /**
@@ -79,7 +79,7 @@ function preventDefault(event: Event) {
  * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, onBookRelease } = options;
+  const { books, onBookLifted } = options;
 
   const bookTileTouch = shallowRef<BookTileTouch | null>(null);
 
@@ -152,7 +152,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
       preventDefault(event);
       swallowNextClick();
       if (!bookTileTouch.value.dragging) {
-        onBookRelease(bookTileTouch.value.book.id, bookTileTouch.value.rect);
+        onBookLifted(bookTileTouch.value.book.id, bookTileTouch.value.rect);
       }
     }
     endTouch();
