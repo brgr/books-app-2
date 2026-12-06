@@ -40,7 +40,7 @@ const dragThreshold = longPressMoveThreshold + 6;
  * pressed would result in holding the book.
  */
 interface OngoingPress {
-  held: false;
+  state: "touched";
   book: Book;
   bookIndex: number;
   tile: HTMLElement;
@@ -51,8 +51,7 @@ interface OngoingPress {
 
 /** A long press, which means the book is held. */
 interface LongPress {
-  held: true;
-  dragging: false;
+  state: "held";
   book: Book;
   bookIndex: number;
   /** Where the book sat on screen when it was first held. */
@@ -63,14 +62,13 @@ interface LongPress {
 
 /** A held book that the finger moved away from where it was held. */
 interface Drag {
-  held: true;
-  dragging: true;
+  state: "dragging";
   book: Book;
   bookIndex: number;
 }
 
 /** A finger on a book, from the first contact until it lets go. */
-type BookTileTouch = OngoingPress | LongPress | Drag;
+type BookPress = OngoingPress | LongPress | Drag;
 
 /** How far the finger has moved from where it first touched. */
 function distanceMoved(press: OngoingPress | LongPress, touch: Touch) {
@@ -92,10 +90,13 @@ function preventDefault(event: Event) {
 export function useShelfDrag(options: ShelfDragOptions) {
   const { books, canDrag, onBookLifted, onBookDrag, onBookDropped, onBookDragEnd } = options;
 
-  const bookTileTouch = shallowRef<BookTileTouch | null>(null);
+  const bookPress = shallowRef<BookPress | null>(null);
 
   /** The book a finger holds, until it lets go. */
-  const heldBook = computed(() => (bookTileTouch.value?.held ? bookTileTouch.value.book : null));
+  const heldBook = computed(() => {
+    const press = bookPress.value;
+    return press && press.state !== "touched" ? press.book : null;
+  });
 
   function onTouchStart(event: TouchEvent) {
     endTouch();
@@ -109,8 +110,8 @@ export function useShelfDrag(options: ShelfDragOptions) {
       return;
     }
 
-    bookTileTouch.value = {
-      held: false,
+    bookPress.value = {
+      state: "touched",
       book,
       bookIndex,
       tile,
@@ -125,15 +126,14 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function hold() {
-    if (!bookTileTouch.value || bookTileTouch.value.held) {
+    if (bookPress.value?.state !== "touched") {
       return;
     }
 
-    const { book, bookIndex, tile, startX, startY } = bookTileTouch.value;
+    const { book, bookIndex, tile, startX, startY } = bookPress.value;
     // The menu needs the tile's normal size, so measure it before the tile is drawn held, which makes it larger
-    bookTileTouch.value = {
-      held: true,
-      dragging: false,
+    bookPress.value = {
+      state: "held",
       book,
       bookIndex,
       rect: tile.getBoundingClientRect(),
@@ -144,20 +144,20 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
   function onTouchMove(event: TouchEvent) {
     const touch = event.touches[0];
-    const current = bookTileTouch.value;
+    const current = bookPress.value;
     if (!current || !touch) {
       return;
     }
 
-    if (current.held) {
+    if (current.state !== "touched") {
       // While the book is held, the finger doesn't scroll the page
       preventDefault(event);
 
-      if (!current.dragging) {
+      if (current.state === "held") {
         if (!canDrag.value || distanceMoved(current, touch) <= dragThreshold) {
           return;
         }
-        bookTileTouch.value = { held: true, dragging: true, book: current.book, bookIndex: current.bookIndex };
+        bookPress.value = { state: "dragging", book: current.book, bookIndex: current.bookIndex };
       }
 
       onBookDrag(current.bookIndex, touch.clientX, touch.clientY);
@@ -172,32 +172,32 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function onTouchEnd(event: TouchEvent) {
-    if (!bookTileTouch.value || event.touches.length > 0) {
+    if (!bookPress.value || event.touches.length > 0) {
       return;
     }
 
-    if (bookTileTouch.value.held) {
+    if (bookPress.value.state !== "touched") {
       // Letting go would otherwise click whatever is under the finger now: the menu's backdrop, or the book
       preventDefault(event);
       swallowNextClick();
-      if (bookTileTouch.value.dragging) {
+      if (bookPress.value.state === "dragging") {
         onBookDropped();
       } else {
-        onBookLifted(bookTileTouch.value.book.id, bookTileTouch.value.rect);
+        onBookLifted(bookPress.value.book.id, bookPress.value.rect);
       }
     }
     endTouch();
   }
 
   function endTouch() {
-    if (bookTileTouch.value && !bookTileTouch.value.held) {
-      clearTimeout(bookTileTouch.value.timer);
+    if (bookPress.value?.state === "touched") {
+      clearTimeout(bookPress.value.timer);
     }
-    if (bookTileTouch.value?.held && bookTileTouch.value.dragging) {
+    if (bookPress.value?.state === "dragging") {
       onBookDragEnd();
     }
 
-    bookTileTouch.value = null;
+    bookPress.value = null;
 
     document.removeEventListener("touchmove", onTouchMove);
     document.removeEventListener("touchend", onTouchEnd);
