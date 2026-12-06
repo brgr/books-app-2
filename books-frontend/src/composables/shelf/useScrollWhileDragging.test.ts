@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { mount } from "@vue/test-utils";
 import { useScrollWhileDragging } from "./useScrollWhileDragging";
@@ -68,6 +68,23 @@ describe("useScrollWhileDragging", () => {
     vi.advanceTimersByTime(frameMs * 3);
     expect(scroller.scrollTop).toBe(1024);
     expect(onScroll).toHaveBeenCalledTimes(2);
+  });
+
+  it("scrolls down near the navigation that floats over the bottom of the page", () => {
+    // The navigation floats over the page from y = 520 down
+    const nav = document.createElement("nav");
+    nav.className = "library-nav";
+    nav.style.position = "fixed";
+    nav.getBoundingClientRect = () => ({ top: 520, bottom: 580, height: 60 }) as DOMRect;
+    document.body.append(nav);
+    onTestFinished(() => nav.remove());
+    const { scrollFor } = mountHost();
+
+    // 60 px into the edge above the navigation: three quarters of the most it scrolls per frame
+    scrollFor(500);
+    vi.advanceTimersByTime(frameMs);
+
+    expect(scroller.scrollTop).toBe(1012);
   });
 
   it("scrolls up near the top edge", () => {

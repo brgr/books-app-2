@@ -7,12 +7,27 @@ const edgeSize = 80;
 /** How far, in CSS pixels, the page scrolls per frame at most, with the finger right at the edge. */
 const maxStep = 16;
 
+function usableViewBottom(scroller: HTMLElement): number {
+  const scrollerBottom = scroller.getBoundingClientRect().bottom;
+
+  // On phones, the library navigation floats over the bottom of the page (see NavigationBar.vue)
+  const nav = document.querySelector<HTMLElement>(".library-nav");
+  if (!nav || getComputedStyle(nav).position !== "fixed") {
+    return scrollerBottom;
+  }
+
+  // Hidden on pages that aren't part of the library
+  const { top, height } = nav.getBoundingClientRect();
+  return height > 0 ? Math.min(scrollerBottom, top) : scrollerBottom;
+}
+
 /**
  * How far to scroll the page per frame for a finger at `y` on screen: up (negative) near the top edge, down near the
  * bottom edge, the faster the closer to the edge. Elsewhere, 0.
  */
 function stepFor(scroller: HTMLElement, y: number) {
-  const { top, bottom } = scroller.getBoundingClientRect();
+  const top = scroller.getBoundingClientRect().top;
+  const bottom = usableViewBottom(scroller);
 
   if (y < top + edgeSize) {
     return -maxStep * Math.min(1, (top + edgeSize - y) / edgeSize);
