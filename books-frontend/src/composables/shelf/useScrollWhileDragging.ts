@@ -4,8 +4,8 @@ import { pageScroller } from "../../utils/pageScroller";
 /** How close, in CSS pixels, the finger must get to the page's top or bottom edge to scroll it. */
 const edgeSize = 80;
 
-/** How far, in CSS pixels, the page scrolls per frame at most, with the finger right at the edge. */
-const maxStep = 16;
+/** How fast, in CSS pixels per second, the page scrolls at most, with the finger right at the edge. */
+const maxSpeed = 600;
 
 function usableViewBottom(scroller: HTMLElement): number {
   const scrollerBottom = scroller.getBoundingClientRect().bottom;
@@ -22,18 +22,22 @@ function usableViewBottom(scroller: HTMLElement): number {
 }
 
 /**
- * How far to scroll the page per frame for a finger at `y` on screen: up (negative) near the top edge, down near the
- * bottom edge, the faster the closer to the edge. Elsewhere, 0.
+ * How fast, in CSS pixels per second, to scroll the page for a finger at `y` on screen: up (negative) near the top
+ * edge, down near the bottom edge. Slowly just inside the edge, and faster the deeper in. Elsewhere, 0.
  */
-function stepFor(scroller: HTMLElement, y: number) {
+function speedFor(scroller: HTMLElement, y: number) {
   const top = scroller.getBoundingClientRect().top;
   const bottom = usableViewBottom(scroller);
 
-  if (y < top + edgeSize) {
-    return -maxStep * Math.min(1, (top + edgeSize - y) / edgeSize);
+  // How deep into the edge the finger is: from 0 where the edge starts to 1 at the page's very edge
+  const depthIntoTopEdge = Math.min(1, (top + edgeSize - y) / edgeSize);
+  const depthIntoBottomEdge = Math.min(1, (y - (bottom - edgeSize)) / edgeSize);
+
+  if (depthIntoTopEdge > 0) {
+    return -maxSpeed * depthIntoTopEdge ** 2;
   }
-  if (y > bottom - edgeSize) {
-    return maxStep * Math.min(1, (y - (bottom - edgeSize)) / edgeSize);
+  if (depthIntoBottomEdge > 0) {
+    return maxSpeed * depthIntoBottomEdge ** 2;
   }
 
   return 0;
@@ -45,35 +49,55 @@ function stepFor(scroller: HTMLElement, y: number) {
  * finger.
  */
 export function useScrollWhileDragging(onScroll: () => void) {
-  /** How far the page scrolls per frame. 0 while it doesn't scroll. */
-  let step = 0;
+  /** How fast the page scrolls, in CSS pixels per second. 0 while it doesn't scroll. */
+  let speed = 0;
   let frame: number | null = null;
+  /** When the frame before ran, to scroll by as much as the time since then asks for. */
+  let lastFrameTime: number | null = null;
+  /**
+   * The part of a pixel the page still has to scroll. It scrolls by whole pixels only, and at a slow speed, a frame
+   * asks for less than one.
+   */
+  let pendingPixels = 0;
 
   /** Scrolls the page if `y`, where the finger is on screen, is near its top or bottom edge, and stops if not. */
   function scrollFor(y: number) {
     const scroller = pageScroller();
-    step = scroller ? stepFor(scroller, y) : 0;
+    speed = scroller ? speedFor(scroller, y) : 0;
 
-    if (step !== 0 && frame === null) {
+    if (speed !== 0 && frame === null) {
       frame = requestAnimationFrame(scrollOneStep);
     }
   }
 
-  function scrollOneStep() {
+  function scrollOneStep(time: number) {
     frame = null;
     const scroller = pageScroller();
-    if (step === 0 || !scroller) {
+    if (speed === 0 || !scroller) {
+      lastFrameTime = null;
       return;
     }
 
-    scroller.scrollTop += step;
-    onScroll();
+    // The first frame only notes the time. Capped, so a frame that comes late (on a busy page) doesn't jump far
+    const seconds = lastFrameTime === null ? 0 : Math.min(time - lastFrameTime, 100) / 1000;
+    lastFrameTime = time;
+
+    pendingPixels += speed * seconds;
+    const wholePixels = Math.trunc(pendingPixels);
+    if (wholePixels !== 0) {
+      scroller.scrollTop += wholePixels;
+      pendingPixels -= wholePixels;
+      onScroll();
+    }
+
     frame = requestAnimationFrame(scrollOneStep);
   }
 
   /** Stops scrolling the page. */
   function stop() {
-    step = 0;
+    speed = 0;
+    lastFrameTime = null;
+    pendingPixels = 0;
     if (frame !== null) {
       cancelAnimationFrame(frame);
       frame = null;
