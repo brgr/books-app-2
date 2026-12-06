@@ -10,7 +10,6 @@ import type { ShelfRef } from "../../../api/types";
 import { useContextMenu } from "../../../composables/useContextMenu";
 import { useInfiniteScroll } from "../../../composables/useInfiniteScroll";
 import { useShelfBooks } from "../../../composables/shelf/useShelfBooks";
-import { useShelfDrag } from "../../../composables/shelf/useShelfDrag";
 import { useShelfGrid } from "../../../composables/shelf/useShelfGrid";
 import { useShelfViewMode, type ViewMode } from "../../../composables/shelf/useShelfViewMode";
 import { removeBookFromShelf } from "../../../api/books";
@@ -78,14 +77,14 @@ const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
 const contextMenuBook = computed(() => books.value.find((book) => book.id === contextMenu.value.bookId) ?? null);
 
 const gridEl = ref<HTMLElement | null>(null);
-const { style: gridStyle, tiles, showBookBeingDragged, clearBookBeingDragged } = useShelfGrid(gridEl, books);
-
-const { heldBook, onTouchStart } = useShelfDrag({
-  books,
-  onBookLifted: (bookId, rect) => openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
-  onBookDrag: showBookBeingDragged,
-  onBookDragEnd: clearBookBeingDragged,
-});
+const {
+  style: gridStyle,
+  tiles,
+  heldBook,
+  onTouchStart,
+} = useShelfGrid(gridEl, books, (bookId, rect) =>
+  openContextMenu({ bookId, x: rect.left, y: rect.bottom, anchor: rect }),
+);
 
 const showSentinel = computed(() => props.paginated && (hasMore.value || isLoadingMore.value));
 

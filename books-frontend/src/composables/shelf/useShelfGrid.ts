@@ -3,9 +3,17 @@ import type { Book } from "../../api/types";
 import { indexAt, indexRange } from "./gridLayout";
 import { useGridLayout } from "./useGridLayout";
 import { useRowsNearScreen } from "./useRowsNearScreen";
+import { useShelfDrag, type ShelfDragOptions } from "./useShelfDrag";
 
-/** Lays out the grid `gridEl` for `books`, and finds the books to render: those in the rows near the screen. */
-export function useShelfGrid(gridEl: Ref<HTMLElement | null>, books: Ref<Book[]>) {
+/**
+ * Lays out the grid `gridEl` for `books`, finds the books to render: those in the rows near the screen, and lets a finger
+ * drag them to other cells.
+ */
+export function useShelfGrid(
+  gridEl: Ref<HTMLElement | null>,
+  books: Ref<Book[]>,
+  onBookLifted: ShelfDragOptions["onBookLifted"],
+) {
   const { layout, style } = useGridLayout(
     gridEl,
     computed(() => books.value.length),
@@ -81,5 +89,12 @@ export function useShelfGrid(gridEl: Ref<HTMLElement | null>, books: Ref<Book[]>
     bookBeingDragged.value = null;
   }
 
-  return { style, tiles, showBookBeingDragged, clearBookBeingDragged };
+  const { heldBook, onTouchStart } = useShelfDrag({
+    books,
+    onBookLifted,
+    onBookDrag: showBookBeingDragged,
+    onBookDragEnd: clearBookBeingDragged,
+  });
+
+  return { style, tiles, heldBook, onTouchStart };
 }
