@@ -1,4 +1,4 @@
-import { computed, type Ref } from "vue";
+import { computed, shallowRef, type Ref } from "vue";
 import type { Book } from "../../api/types";
 import { indexAt, indexRange } from "./gridLayout";
 import { useGridLayout } from "./useGridLayout";
@@ -12,6 +12,29 @@ export function useShelfGrid(gridEl: Ref<HTMLElement | null>, books: Ref<Book[]>
   );
   const rowsNearScreen = useRowsNearScreen(gridEl, layout);
 
+  /**
+   * While a book is dragged, the grid shows it in the cell under the finger, to see where it will go.
+   * `from` is the book's original index in `books`, `to` is the cell it's currently shown in.
+   * If no book is dragged, `bookBeingDragged` is null.
+   */
+  const bookBeingDragged = shallowRef<{ from: number; to: number } | null>(null);
+
+  /**
+   * The books as the grid shows them.
+   *
+   * Normally, that's the same as `books`. It differs, however, when a book is being dragged, as then the
+   * book being dragged is shown out-of-place from `books` _while_ being dragged.
+   */
+  const booksAsShown = computed(() => {
+    const shown = books.value.map((book, index) => ({ book, index }));
+
+    if (bookBeingDragged.value) {
+      shown.splice(bookBeingDragged.value.to, 0, ...shown.splice(bookBeingDragged.value.from, 1));
+    }
+
+    return shown;
+  });
+
   /** The books to render, each with its index in `books` and its row in the grid. */
   const tiles = computed(() => {
     const { start, end } = indexRange(
@@ -21,9 +44,9 @@ export function useShelfGrid(gridEl: Ref<HTMLElement | null>, books: Ref<Book[]>
       rowsNearScreen.value.endRow,
     );
 
-    return books.value.slice(start, end).map((book, i) => ({
+    return booksAsShown.value.slice(start, end).map(({ book, index }, i) => ({
       book,
-      index: start + i,
+      index,
       row: Math.floor((start + i) / layout.value.columns) + 1,
     }));
   });
@@ -42,5 +65,10 @@ export function useShelfGrid(gridEl: Ref<HTMLElement | null>, books: Ref<Book[]>
     return indexAt(layout.value, books.value.length, x - grid.left, y - grid.top);
   }
 
-  return { style, tiles, indexAtPoint };
+  /** Shows the book at index `from` in `books` in the cell `to`, shifting the books in between by one cell. */
+  function showBookBeingDragged(from: number, to: number) {
+    bookBeingDragged.value = { from, to };
+  }
+
+  return { style, tiles, indexAtPoint, showBookBeingDragged };
 }
