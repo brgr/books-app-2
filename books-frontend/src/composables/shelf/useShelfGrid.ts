@@ -91,7 +91,9 @@ export function useShelfGrid(
   function showBookBeingDragged(from: number, x: number, y: number) {
     currentDrag = { originalBookIndex: from, x, y };
     const to = indexAtPoint(x, y);
-    if (to !== null) {
+    // Only when the book goes to another cell: each new value redraws the grid, and in Firefox and Safari, a redraw
+    // puts books still sliding aside right at their end
+    if (to !== null && to !== bookBeingDragged.value?.to) {
       bookBeingDragged.value = { from, to };
     }
     scrollWhileDragging.scrollFor(y);

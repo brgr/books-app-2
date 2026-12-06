@@ -183,18 +183,21 @@ async function handleContextRemove() {
         @touchstart.passive="onTouchStart"
         @pointerdown="onPointerDown"
       >
-        <BookCoverTile
-          v-for="{ book, index, row } in tiles"
-          :key="book.id"
-          :data-index="index"
-          :style="{ gridRowStart: row }"
-          :book="book"
-          :href="router.resolve(detailRoute(book.id)).href"
-          :show-progress="showProgress"
-          :held="book.id === heldBook?.id"
-          @click="openBook"
-          @menu="openContextMenu"
-        />
+        <!-- While a book is dragged, the books it passes slide aside instead of jumping -->
+        <TransitionGroup name="grid-tile">
+          <BookCoverTile
+            v-for="{ book, index, row } in tiles"
+            :key="book.id"
+            :data-index="index"
+            :style="{ gridRowStart: row }"
+            :book="book"
+            :href="router.resolve(detailRoute(book.id)).href"
+            :show-progress="showProgress"
+            :held="book.id === heldBook?.id"
+            @click="openBook"
+            @menu="openContextMenu"
+          />
+        </TransitionGroup>
       </div>
 
       <div v-else-if="books.length" class="books-container books-list">
@@ -276,6 +279,16 @@ async function handleContextRemove() {
   margin-bottom: var(--spacing-sm);
   /* Make sure that covers on the left and right edge, when hovered, have their shadows visible */
   overflow: visible;
+}
+
+.grid-tile-move {
+  transition: transform 230ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-tile-move {
+    transition: none;
+  }
 }
 
 .infinite-sentinel {
