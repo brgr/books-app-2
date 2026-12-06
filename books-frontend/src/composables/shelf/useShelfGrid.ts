@@ -1,10 +1,13 @@
 import { computed, type Ref, shallowRef, useTemplateRef } from "vue";
 import type { Book } from "../../api/types";
-import { indexAt, indexRange } from "./gridLayout";
+import { cellTopLeft, indexAt, indexRange } from "./gridLayout";
 import { useGridLayout } from "./useGridLayout";
 import { useRowsNearScreen } from "./useRowsNearScreen";
 import { useScrollWhileDragging } from "./useScrollWhileDragging";
 import { type ShelfDragOptions, useShelfDrag } from "./useShelfDrag";
+
+/** How long a book that's let go takes to glide from the finger or mouse into its cell. */
+const settleMs = 230;
 
 /**
  * Lays out the grid `gridEl` for `books`, finds the books to render: those in the rows near the screen, and lets a finger
@@ -105,6 +108,13 @@ export function useShelfGrid(
     if (tile && book) {
       copyOfBookTileBeingDragged.value = { book, rect: tile.getBoundingClientRect(), startX: x, startY: y };
     }
+
+    // The element is still there if the copy of the book dragged before is still gliding into its cell
+    const el = copyOfBookTileBeingDraggedEl.value;
+    if (el) {
+      el.style.transition = "";
+      el.style.transform = "";
+    }
   }
 
   /** Moves the copy of the book being dragged by as much as the finger or mouse moved since the drag started. */
@@ -116,11 +126,40 @@ export function useShelfGrid(
   }
 
   /**
+   * Lets the copy of the book being dragged glide from the finger or mouse into the book's cell, then shows the book
+   * there again.
+   */
+  function settleCopyOfBookTileBeingDragged() {
+    const copy = copyOfBookTileBeingDragged.value;
+    const el = copyOfBookTileBeingDraggedEl.value;
+    const grid = gridEl.value?.getBoundingClientRect();
+    // Where the book is now: in its new place once it's dropped, back in its old one if the drag ended otherwise
+    const index = books.value.findIndex((book) => book.id === copy?.book.id);
+
+    const hideCopy = () => {
+      // Unless a new drag has shown a copy of its own meanwhile
+      if (copyOfBookTileBeingDragged.value === copy) {
+        copyOfBookTileBeingDragged.value = null;
+      }
+    };
+
+    if (!copy || !el || !grid || index === -1 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      hideCopy();
+      return;
+    }
+
+    const cell = cellTopLeft(layout.value, index);
+    el.style.transition = `transform ${settleMs}ms ease-out`;
+    el.style.transform = `translate(${grid.left + cell.x - copy.rect.left}px, ${grid.top + cell.y - copy.rect.top}px)`;
+    setTimeout(hideCopy, settleMs);
+  }
+
+  /**
    * Shows the book at index `from` in `books` in the cell at `x`, `y` on screen, shifting the books in between by one
    * cell. Scrolls the page while `y` is near its top or bottom edge.
    */
   function showBookBeingDragged(from: number, x: number, y: number) {
-    if (copyOfBookTileBeingDragged.value) {
+    if (currentDrag) {
       moveCopyOfBookTileBeingDragged(x, y);
     } else {
       showCopyOfBookTileBeingDragged(from, x, y);
@@ -146,7 +185,7 @@ export function useShelfGrid(
   /** Shows all books in their own cells again, and stops scrolling the page. */
   function clearBookBeingDragged() {
     bookBeingDragged.value = null;
-    copyOfBookTileBeingDragged.value = null;
+    settleCopyOfBookTileBeingDragged();
     currentDrag = null;
     scrollWhileDragging.stop();
   }

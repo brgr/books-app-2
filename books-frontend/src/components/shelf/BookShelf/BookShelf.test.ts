@@ -360,25 +360,33 @@ describe("BookShelf", () => {
     expect(reorderShelfItem).not.toHaveBeenCalled();
   });
 
-  it("shows a book being dragged under the finger, and its cell empty", async () => {
+  it("shows a book being dragged under the finger, and its cell empty until the book glides into it", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
     const copyOfBookTileBeingDragged = () => document.querySelector<HTMLElement>(".copy-of-book-tile-being-dragged");
 
-    // Drags the second book into the first cell, as in the test above, then on by 5 px to the right and 10 px down
+    // Drags the second book into the first cell, as in the test above, then on by 5 px to the right
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
     touch("touchstart", cover, 30, 0);
     await waitUntilHeld();
     touch("touchmove", cover, 0, 0);
     await nextTick();
-    touch("touchmove", cover, 5, 10);
+    touch("touchmove", cover, 5, 0);
     await nextTick();
 
     expect(copyOfBookTileBeingDragged()?.textContent).toContain("Europe");
-    expect(copyOfBookTileBeingDragged()?.style.transform).toBe("translate(5px, 10px)");
+    expect(copyOfBookTileBeingDragged()?.style.transform).toBe("translate(5px, 0px)");
     expect(wrapper.find(".grid-tile-dragged").text()).toContain("Europe");
 
+    // Letting go: the book glides from the finger into its cell, which stays empty until then. jsdom puts every cell at
+    // 0, 0 on screen
     touch("touchend", cover);
+    await nextTick();
+    expect(copyOfBookTileBeingDragged()?.style.transition).toContain("transform");
+    expect(copyOfBookTileBeingDragged()?.style.transform).toBe("translate(0px, 0px)");
+    expect(wrapper.find(".grid-tile-dragged").exists()).toBe(true);
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
     await nextTick();
     expect(copyOfBookTileBeingDragged()).toBeNull();
     expect(wrapper.find(".grid-tile-dragged").exists()).toBe(false);
