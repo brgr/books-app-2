@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { defineComponent, h, nextTick, ref } from "vue";
@@ -370,6 +370,29 @@ describe("BookShelf", () => {
       book_id_before: null,
       book_id_after: 1,
     });
+  });
+
+  it("scrolls the page while a book is dragged near the bottom edge, until the finger lets go", async () => {
+    // The page scrolls in a scroller from y = 0 to y = 600 on screen
+    const scroller = document.createElement("div");
+    scroller.className = "page-scroller";
+    scroller.getBoundingClientRect = () => ({ top: 0, bottom: 600, height: 600 }) as DOMRect;
+    document.body.append(scroller);
+    onTestFinished(() => scroller.remove());
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover, 30, 0);
+    await waitUntilHeld();
+    touch("touchmove", cover, 30, 600);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+
+    touch("touchend", cover);
+    const scrolledTo = scroller.scrollTop;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(scroller.scrollTop).toBe(scrolledTo);
   });
 
   it("keeps a held book in its cell while the shelf can't be reordered", async () => {

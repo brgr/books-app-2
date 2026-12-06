@@ -3,6 +3,7 @@ import type { Book } from "../../api/types";
 import { indexAt, indexRange } from "./gridLayout";
 import { useGridLayout } from "./useGridLayout";
 import { useRowsNearScreen } from "./useRowsNearScreen";
+import { useScrollWhileDragging } from "./useScrollWhileDragging";
 import { useShelfDrag, type ShelfDragOptions } from "./useShelfDrag";
 
 /**
@@ -75,15 +76,25 @@ export function useShelfGrid(
     return indexAt(layout.value, books.value.length, x - grid.left, y - grid.top);
   }
 
+  let currentDrag: { originalBookIndex: number; x: number; y: number } | null = null;
+
+  const scrollWhileDragging = useScrollWhileDragging(() => {
+    if (currentDrag) {
+      showBookBeingDragged(currentDrag.originalBookIndex, currentDrag.x, currentDrag.y);
+    }
+  });
+
   /**
    * Shows the book at index `from` in `books` in the cell at `x`, `y` on screen, shifting the books in between by one
-   * cell.
+   * cell. Scrolls the page while `y` is near its top or bottom edge.
    */
   function showBookBeingDragged(from: number, x: number, y: number) {
+    currentDrag = { originalBookIndex: from, x, y };
     const to = indexAtPoint(x, y);
     if (to !== null) {
       bookBeingDragged.value = { from, to };
     }
+    scrollWhileDragging.scrollFor(y);
   }
 
   /** Reports that the dragged book was dropped: `from` is its index in `books`, `to` the cell it's now dropped into. */
@@ -93,9 +104,11 @@ export function useShelfGrid(
     }
   }
 
-  /** Shows all books in their own cells again. */
+  /** Shows all books in their own cells again, and stops scrolling the page. */
   function clearBookBeingDragged() {
     bookBeingDragged.value = null;
+    currentDrag = null;
+    scrollWhileDragging.stop();
   }
 
   const { heldBook, onTouchStart } = useShelfDrag({
