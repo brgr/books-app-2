@@ -53,6 +53,14 @@ export function indexAt(layout: GridLayout, count: number, x: number, y: number)
   return Math.min(count - 1, Math.max(0, row) * layout.columns + clampedColumn);
 }
 
+/** Returns the top left corner of the cell at `index`, relative to the grid's top left corner. */
+export function cellTopLeft(layout: GridLayout, index: number) {
+  const column = index % layout.columns;
+  const row = Math.floor(index / layout.columns);
+
+  return { x: column * (layout.columnWidth + layout.gap), y: row * (layout.rowHeight + layout.gap) };
+}
+
 /** Returns the row at height `y`, measured from the grid's top edge. A point in a gap belongs to the row above it. */
 export function rowAt(layout: GridLayout, y: number): number {
   return Math.max(0, Math.floor(y / (layout.rowHeight + layout.gap)));

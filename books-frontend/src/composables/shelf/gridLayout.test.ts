@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gridLayout, indexAt, indexRange, rowAt, rowsNear } from "./gridLayout";
+import { cellTopLeft, gridLayout, indexAt, indexRange, rowAt, rowsNear } from "./gridLayout";
 
 describe("gridLayout", () => {
   it("shares a narrow grid's width between four columns", () => {
@@ -52,6 +52,17 @@ describe("indexAt", () => {
     expect(indexAt(wide, 40, 129, 10)).toBe(0);
     expect(indexAt(wide, 40, 131, 10)).toBe(1);
     expect(indexAt(wide, 40, 10, 210)).toBe(5);
+  });
+});
+
+describe("cellTopLeft", () => {
+  // 356px wide: four columns of 80×120px cells, 12px gaps
+  const layout = gridLayout(356);
+
+  it("finds the top left corner of a cell, counting the cells and gaps before it", () => {
+    expect(cellTopLeft(layout, 0)).toEqual({ x: 0, y: 0 });
+    expect(cellTopLeft(layout, 1)).toEqual({ x: 92, y: 0 });
+    expect(cellTopLeft(layout, 9)).toEqual({ x: 92, y: 264 });
   });
 });
 
