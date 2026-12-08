@@ -413,9 +413,19 @@ describe("BookShelf", () => {
     });
   });
 
-  /** Sends a mouse event from `target`, with the left button and the mouse at `x`/`y`. */
-  function mouse(type: string, target: EventTarget, x = 0, y = 0) {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+  /**
+   * Sends a mouse event from `target`, with the left button and the mouse at `x`/`y`. The left button is down, unless
+   * `buttonDown` says otherwise or the event lets it go.
+   */
+  function mouse(type: string, target: EventTarget, x = 0, y = 0, buttonDown = type !== "pointerup") {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      buttons: buttonDown ? 1 : 0,
+      clientX: x,
+      clientY: y,
+    });
     Object.defineProperty(event, "pointerType", { value: "mouse" });
     target.dispatchEvent(event);
   }
@@ -441,6 +451,21 @@ describe("BookShelf", () => {
       book_id_after: 1,
     });
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("puts a book dragged with the mouse back when the mouse moves on with the button already let go", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element as HTMLElement;
+    mouse("pointerdown", cover, 30, 0);
+    mouse("pointermove", cover, 0, 0);
+    // The button was let go in another window, which the page didn't see
+    mouse("pointermove", cover, 0, 0, false);
+    await flush();
+
+    expect(shownIds(wrapper)).toEqual([1, 2]);
+    expect(reorderShelfItem).not.toHaveBeenCalled();
   });
 
   it("opens a book clicked with the mouse without moving it", async () => {

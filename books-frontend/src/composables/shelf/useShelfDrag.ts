@@ -227,6 +227,12 @@ export function useShelfDrag(options: ShelfDragOptions) {
   }
 
   function onPointerMove(event: PointerEvent) {
+    // Ends the press when the left button is up without a pointerup, e.g. when it was let go in another window
+    if ((event.buttons & 1) === 0) {
+      endPress();
+      return;
+    }
+
     const current = bookPress.value;
     if (current?.state === "left-mouse-pressed" || current?.state === "dragging") {
       dragTo(current, event.clientX, event.clientY);
