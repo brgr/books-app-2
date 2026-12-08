@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
         @click="emit('view')"
       >
         <!-- Only a picture of the book: its own link and handlers stay out of reach -->
-        <div inert>
+        <div inert class="ctx-preview-picture">
           <slot name="preview" />
         </div>
       </div>
@@ -169,6 +169,10 @@ onBeforeUnmount(() => {
   transform: scale(1.06);
   filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
   animation: ctx-lift 0.18s ease;
+}
+
+.ctx-preview-picture {
+  height: 100%;
 }
 
 .ctx-menu {
