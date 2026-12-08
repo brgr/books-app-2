@@ -80,6 +80,19 @@ describe("useScrollWhileDragging", () => {
     expect(halfwayIn).toBeLessThan(155);
   });
 
+  it("runs a single loop of scroll steps while onScroll calls scrollFor", () => {
+    const host = mountHost();
+    // Like the shelf grid: after each scroll step, it calls scrollFor again with the finger's position
+    host.onScroll.mockImplementation(() => host.scrollFor(600));
+
+    // The finger rests at the bottom edge for a second
+    host.scrollFor(600);
+    vi.advanceTimersByTime(1000);
+
+    // Only the next step is waiting: each extra loop would add a step of its own
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
   it("stops scrolling once the finger leaves the edge", () => {
     const { scrollFor, onScroll } = mountHost();
 

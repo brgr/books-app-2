@@ -78,6 +78,8 @@ export function useScrollWhileDragging(onScroll: () => void) {
       return;
     }
 
+    frame = requestAnimationFrame(scrollOneStep);
+
     // The first frame only notes the time. Capped, so a frame that comes late (on a busy page) doesn't jump far
     const seconds = lastFrameTime === null ? 0 : Math.min(time - lastFrameTime, 100) / 1000;
     lastFrameTime = time;
@@ -89,8 +91,6 @@ export function useScrollWhileDragging(onScroll: () => void) {
       pendingPixels -= wholePixels;
       onScroll();
     }
-
-    frame = requestAnimationFrame(scrollOneStep);
   }
 
   /** Stops scrolling the page. */
