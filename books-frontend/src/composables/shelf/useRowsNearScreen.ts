@@ -11,7 +11,7 @@ function visiblePartOf(grid: HTMLElement) {
 
 /**
  * Keeps the rows of the grid `gridEl` that are on the screen and within one screen above/below it.
- * Kept up to date when the user scrolls or resizes.
+ * Kept up to date when the user scrolls or resizes, and when the page's content changes height.
  */
 export function useRowsNearScreen(gridEl: Ref<HTMLElement | null>, layout: Ref<GridLayout>) {
   const rows = shallowRef({ startRow: 0, endRow: 0 });
@@ -37,9 +37,20 @@ export function useRowsNearScreen(gridEl: Ref<HTMLElement | null>, layout: Ref<G
     window.addEventListener("resize", update);
   });
 
+  // Content above the grid that grows or shrinks moves the grid without a scroll, e.g. a shelf above that collapses
+  const pageContentObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+  watch(gridEl, (grid) => {
+    pageContentObserver?.disconnect();
+    const pageContent = grid?.closest(".page-scroller")?.firstElementChild;
+    if (pageContent) {
+      pageContentObserver?.observe(pageContent);
+    }
+  });
+
   onBeforeUnmount(() => {
     document.removeEventListener("scroll", update, { capture: true });
     window.removeEventListener("resize", update);
+    pageContentObserver?.disconnect();
   });
 
   // After rendering, so the grid is in its place on the page
