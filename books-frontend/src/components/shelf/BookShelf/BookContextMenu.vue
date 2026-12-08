@@ -7,9 +7,9 @@ const props = defineProps<{
   x: number;
   y: number;
   /**
-   * The book a long press lifted. The page then dims, the `preview` slot shows the book lifted in place (tapping it
-   * views the book), and the menu pops up below the book, or above it when there's no room below, instead of at
-   * `x`/`y`, where the finger would cover it.
+   * The lifted book: held with a long press, or right-clicked. The page then dims, the `preview` slot shows the book
+   * lifted in place (tapping it views the book), and the menu pops up below the book, or above it when there's no room
+   * below, instead of at `x`/`y`, where the finger would cover it.
    */
   anchor?: MenuAnchor | null;
   canRemoveFromShelf?: boolean;

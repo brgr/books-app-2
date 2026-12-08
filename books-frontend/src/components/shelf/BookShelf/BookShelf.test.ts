@@ -293,6 +293,18 @@ describe("BookShelf", () => {
     },
   );
 
+  it("lifts a right-clicked book and opens its menu beside it", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+
+    const tile = wrapper.findAll(".grid-item")[1]!.element;
+    tile.querySelector(".grid-cover-link")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
+    await nextTick();
+
+    expect(wrapper.findComponent(BookContextMenu).props("anchor")).toEqual(tile.getBoundingClientRect());
+    expect(document.querySelector(".ctx-preview")?.textContent).toContain("Europe");
+  });
+
   it("views a lifted book when it is tapped", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();

@@ -13,7 +13,7 @@ interface ContextMenuState {
   y: number;
   /** The book the menu is open for; null while the menu is closed. */
   bookId: number | null;
-  /** Set when a long press picked the book up: the menu then sits beside the book instead of at `x`/`y`. */
+  /** Set when the book is lifted: the menu then sits beside the book instead of at `x`/`y`. */
   anchor: MenuAnchor | null;
 }
 

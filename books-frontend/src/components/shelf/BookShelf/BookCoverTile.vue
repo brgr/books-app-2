@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { type Book, ReadingShelf } from "../../../api/types";
+import type { MenuAnchor } from "../../../composables/useContextMenu";
 import { getMediaUrl } from "../../../api/client";
 import { isPlainLeftClick } from "../../../utils/click";
 
@@ -16,8 +17,10 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: "click", bookId: number): void;
-  (e: "menu", payload: { bookId: number; x: number; y: number }): void;
+  (e: "menu", payload: { bookId: number; x: number; y: number; anchor: MenuAnchor }): void;
 }>();
+
+const rootEl = useTemplateRef<HTMLElement>("root");
 
 // Open the menu here only on a right-click: a long press on touch belongs to the shelf, which also starts the drag
 // from it. Android fires `contextmenu` on a long press too; `touchActive` tells the two apart
@@ -33,7 +36,8 @@ function onContextMenu(e: MouseEvent) {
     return;
   }
 
-  emit("menu", { bookId: props.book.id, x: e.clientX, y: e.clientY });
+  // The book is lifted where it sits, as after a long press
+  emit("menu", { bookId: props.book.id, x: e.clientX, y: e.clientY, anchor: rootEl.value!.getBoundingClientRect() });
 }
 
 function onClick(event: MouseEvent) {
@@ -71,7 +75,7 @@ const showBadge = computed(
 </script>
 
 <template>
-  <div class="grid-item">
+  <div ref="root" class="grid-item">
     <a
       :href="href"
       draggable="false"
