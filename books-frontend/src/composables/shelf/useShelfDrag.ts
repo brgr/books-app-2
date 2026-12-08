@@ -7,8 +7,10 @@ export interface ShelfDragOptions {
   books: Ref<Book[]>;
   /** Whether a held book may be dragged right now. */
   canDrag: Ref<boolean>;
-  /** The finger let go of a held book without moving it: the book is lifted. `rect` is where the book sits on screen. */
+  /** A finger held a book for `liftMs` without dragging it: the book is lifted. `rect` is where it sits on screen. */
   onBookLifted: (bookId: number, rect: DOMRect) => void;
+  /** The finger or mouse moved a pressed book far enough to drag it. */
+  onBookDragStart: () => void;
   /** The finger or mouse dragged the book at `bookIndex` in `books` to `x`, `y` on screen. */
   onBookDrag: (bookIndex: number, x: number, y: number) => void;
   /** The finger or mouse button let go of a dragged book: the book is dropped. */
@@ -21,6 +23,12 @@ export interface ShelfDragOptions {
  * How long a finger must rest on a book before the touch stops being a tap or a scroll. After this, the book is held.
  */
 const longPressMs = 350;
+
+/**
+ * How long a finger must rest on a book before the book is lifted and its menu opens. Before that, a held book can be
+ * dragged without the menu opening first.
+ */
+const liftMs = 800;
 
 /**
  * How far, in CSS pixels, a resting finger may wander during the hold and still count as a long press.
@@ -54,8 +62,6 @@ interface LongPress {
   state: "held";
   book: Book;
   bookIndex: number;
-  /** Where the book sat on screen when it was first held. */
-  rect: DOMRect;
   startX: number;
   startY: number;
 }
@@ -97,7 +103,7 @@ function preventDefault(event: Event) {
  * Each tile carries its index in `books` as `data-index`.
  */
 export function useShelfDrag(options: ShelfDragOptions) {
-  const { books, canDrag, onBookLifted, onBookDrag, onBookDropped, onBookDragEnd } = options;
+  const { books, canDrag, onBookLifted, onBookDragStart, onBookDrag, onBookDropped, onBookDragEnd } = options;
 
   const bookPress = shallowRef<BookPress | null>(null);
 
@@ -154,14 +160,16 @@ export function useShelfDrag(options: ShelfDragOptions) {
 
     const { book, bookIndex, tile, startX, startY } = bookPress.value;
     // The menu needs the tile's normal size, so measure it before the tile is drawn held, which makes it larger
-    bookPress.value = {
-      state: "held",
-      book,
-      bookIndex,
-      rect: tile.getBoundingClientRect(),
-      startX,
-      startY,
-    };
+    const rect = tile.getBoundingClientRect();
+    const press: LongPress = { state: "held", book, bookIndex, startX, startY };
+    bookPress.value = press;
+
+    setTimeout(() => {
+      // Unless the finger let go or dragged the book meanwhile
+      if (bookPress.value === press) {
+        onBookLifted(book.id, rect);
+      }
+    }, liftMs - longPressMs);
   }
 
   function onTouchMove(event: TouchEvent) {
@@ -196,8 +204,6 @@ export function useShelfDrag(options: ShelfDragOptions) {
       swallowNextClick();
       if (bookPress.value.state === "dragging") {
         onBookDropped();
-      } else {
-        onBookLifted(bookPress.value.book.id, bookPress.value.rect);
       }
     }
     endPress();
@@ -261,6 +267,7 @@ export function useShelfDrag(options: ShelfDragOptions) {
         return;
       }
       bookPress.value = { state: "dragging", book: press.book, bookIndex: press.bookIndex };
+      onBookDragStart();
     }
 
     onBookDrag(press.bookIndex, x, y);

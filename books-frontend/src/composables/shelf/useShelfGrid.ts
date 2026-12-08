@@ -18,6 +18,7 @@ export function useShelfGrid(
   books: Ref<Book[]>,
   canDrag: Ref<boolean>,
   onBookLifted: ShelfDragOptions["onBookLifted"],
+  onBookDragStart: ShelfDragOptions["onBookDragStart"],
   onBookDropped: (from: number, to: number) => void,
 ) {
   const { layout, style } = useGridLayout(
@@ -200,6 +201,7 @@ export function useShelfGrid(
     books,
     canDrag,
     onBookLifted,
+    onBookDragStart,
     onBookDrag: showBookBeingDragged,
     onBookDropped: dropBookBeingDragged,
     onBookDragEnd: clearBookBeingDragged,

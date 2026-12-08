@@ -257,10 +257,16 @@ describe("BookShelf", () => {
    * Keeps the finger still until the book under it is held.
    *
    * Resting a finger on a book for a while without moving it is a long press. After a long press, the book is held:
-   * letting go then lifts it and opens its menu, moving the finger drags it.
+   * moving the finger drags it.
    */
   async function waitUntilHeld() {
     await new Promise((resolve) => setTimeout(resolve, 400));
+    await nextTick();
+  }
+
+  /** Keeps the finger still until the book under it is lifted, with its menu open. */
+  async function waitUntilLifted() {
+    await new Promise((resolve) => setTimeout(resolve, 850));
     await nextTick();
   }
 
@@ -268,21 +274,20 @@ describe("BookShelf", () => {
     { under: "the book", selector: ".grid-item:nth-child(2) a.grid-cover-link" },
     { under: "its lifted copy", selector: ".ctx-preview" },
   ])(
-    "opens a held book's menu beside it once the finger lets go, without opening the book on release over $under",
+    "lifts a held book and opens its menu beside it, without opening the book on release over $under",
     async ({ selector }) => {
       const wrapper = mountShelf({ defaultViewMode: "grid" });
       await flush();
 
       const tile = wrapper.findAll(".grid-item")[1]!.element;
       touch("touchstart", tile.querySelector(".grid-cover-link")!);
-      await waitUntilHeld();
-      expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
-
-      touch("touchend", tile);
-      await nextTick();
+      await waitUntilLifted();
       expect(wrapper.findComponent(BookContextMenu).props("anchor")).toEqual(tile.getBoundingClientRect());
       expect(document.querySelector(".ctx-preview")?.textContent).toContain("Europe");
 
+      touch("touchend", tile);
+      await nextTick();
+      expect(wrapper.findComponent(BookContextMenu).exists()).toBe(true);
       (document.querySelector(selector) as HTMLElement).click();
       expect(push).not.toHaveBeenCalled();
     },
@@ -294,7 +299,7 @@ describe("BookShelf", () => {
 
     const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
     touch("touchstart", cover);
-    await waitUntilHeld();
+    await waitUntilLifted();
     touch("touchend", cover);
     await nextTick();
 
@@ -318,7 +323,7 @@ describe("BookShelf", () => {
     expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
   });
 
-  it("keeps the menu closed when the finger moved a held book away before letting go", async () => {
+  it("keeps the menu closed when the finger drags a held book away before it's lifted", async () => {
     const wrapper = mountShelf({ defaultViewMode: "grid" });
     await flush();
 
@@ -326,7 +331,19 @@ describe("BookShelf", () => {
     touch("touchstart", cover);
     await waitUntilHeld();
     touch("touchmove", cover, 0, 30);
-    touch("touchend", cover);
+    await waitUntilLifted();
+
+    expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
+  });
+
+  it("closes a lifted book's menu when the finger drags the book away", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover);
+    await waitUntilLifted();
+    touch("touchmove", cover, 0, 30);
     await nextTick();
 
     expect(wrapper.findComponent(BookContextMenu).exists()).toBe(false);
