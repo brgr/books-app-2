@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <teleport to="body">
+  <div>
     <div v-if="anchor" class="ctx-dim" />
     <div class="ctx-backdrop" @pointerdown.self="onBackdropPointerDown" @contextmenu.prevent="emit('close')">
       <div
@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </div>
-  </teleport>
+  </div>
 </template>
 
 <style scoped>
@@ -218,11 +218,58 @@ onBeforeUnmount(() => {
   }
 }
 
+/* Closing. BookShelf shows the menu in a <Transition name="ctx">, which keeps it on the page until the transition of
+   its root element ends. `visibility` changes only at that end; until then, the dimmed page and the menu fade out and
+   the lifted book shrinks back to its normal size */
+.ctx-leave-active {
+  transition: visibility 0.15s;
+  /* A tap during the fade reaches the page */
+  pointer-events: none;
+}
+
+.ctx-leave-to {
+  visibility: hidden;
+}
+
+.ctx-leave-active .ctx-dim {
+  transition: opacity 0.15s ease;
+}
+
+.ctx-leave-active .ctx-preview {
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.ctx-leave-active .ctx-menu {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.ctx-leave-to .ctx-dim,
+.ctx-leave-to .ctx-menu {
+  opacity: 0;
+}
+
+.ctx-leave-to .ctx-preview {
+  transform: scale(1);
+  filter: none;
+}
+
+.ctx-leave-to .ctx-menu-popped {
+  transform: scale(0.6);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ctx-dim,
   .ctx-preview,
   .ctx-menu-popped {
     animation: none;
+  }
+
+  .ctx-leave-active {
+    transition: none;
   }
 }
 

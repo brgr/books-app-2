@@ -214,26 +214,30 @@ async function handleContextRemove() {
       </div>
     </div>
 
-    <BookContextMenu
-      v-if="contextMenu.bookId !== null"
-      :x="contextMenu.x"
-      :y="contextMenu.y"
-      :anchor="contextMenu.anchor"
-      :can-remove-from-shelf="canRemoveFromShelf"
-      :can-reorder="canReorder"
-      @view="handleContextView"
-      @move="handleContextMove"
-      @remove-from-shelf="handleContextRemove"
-      @close="closeContextMenu"
-    >
-      <template v-if="contextMenuBook" #preview>
-        <BookCoverTile
-          :book="contextMenuBook"
-          :href="router.resolve(detailRoute(contextMenuBook.id)).href"
-          :show-progress="showProgress"
-        />
-      </template>
-    </BookContextMenu>
+    <Teleport to="body">
+      <Transition name="ctx">
+        <BookContextMenu
+          v-if="contextMenu.bookId !== null"
+          :x="contextMenu.x"
+          :y="contextMenu.y"
+          :anchor="contextMenu.anchor"
+          :can-remove-from-shelf="canRemoveFromShelf"
+          :can-reorder="canReorder"
+          @view="handleContextView"
+          @move="handleContextMove"
+          @remove-from-shelf="handleContextRemove"
+          @close="closeContextMenu"
+        >
+          <template v-if="contextMenuBook" #preview>
+            <BookCoverTile
+              :book="contextMenuBook"
+              :href="router.resolve(detailRoute(contextMenuBook.id)).href"
+              :show-progress="showProgress"
+            />
+          </template>
+        </BookContextMenu>
+      </Transition>
+    </Teleport>
 
     <!-- The book being dragged, shown under the finger or mouse while its cell in the grid stays empty -->
     <Teleport to="body">
