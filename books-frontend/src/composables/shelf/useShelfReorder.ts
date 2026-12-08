@@ -27,15 +27,19 @@ export function useShelfReorder(options: ShelfReorderOptions) {
    */
   const books = ref<Book[]>([]) as Ref<Book[]>;
 
+  const isSaving = ref(false);
+
   watch(
     loadedBooks,
     (next) => {
-      books.value = [...next];
+      // While a move is being saved, it's already shown in `books`.
+      // `persist` then takes the loaded books once the shelf is actually reloaded.
+      if (!isSaving.value) {
+        books.value = [...next];
+      }
     },
     { immediate: true },
   );
-
-  const isSaving = ref(false);
 
   /** Whether a book may be moved right now: not while reordering is blocked or an earlier move is still being saved. */
   const canReorder = computed(() => !isReorderBlocked.value && !isSaving.value);

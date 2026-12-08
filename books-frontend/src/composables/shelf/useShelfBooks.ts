@@ -92,11 +92,10 @@ export function useShelfBooks(options: ShelfBooksOptions) {
 
   /**
    * Whether moving books is blocked right now, while:
-   * - a search filter is active on the shelf,
-   * - more books are loading, or
+   * - a search filter is active on the shelf, or
    * - the shelf shows an error.
    */
-  const isReorderBlocked = computed(() => isFiltered.value || isLoadingMore.value || loadError.value !== null);
+  const isReorderBlocked = computed(() => isFiltered.value || loadError.value !== null);
 
   const { books, isSaving, canReorder, moveBook, moveBookToEdge } = useShelfReorder({
     loadedBooks: filteredBooks,
