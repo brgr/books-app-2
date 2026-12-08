@@ -34,7 +34,7 @@ const longPressMoveThreshold = 10;
 const dragThreshold = longPressMoveThreshold + 6;
 
 /**
- * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPres (i.e. one that'd hold the
+ * A touchscreen press that's ongoing and hasn't lasted long enough to be a LongPress (i.e. one that'd hold the
  * book).
  * Letting go at this point would result in a tap, moving the finger would result in a scroll, and keeping it
  * pressed would result in holding the book.

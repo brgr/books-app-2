@@ -43,7 +43,7 @@ export function gridLayout(width: number): GridLayout {
  * Returns the index of the cell at `x`, `y`, relative to the grid's top left corner.
  *
  * If (x, y) points to a gap or outside the grid, then this returns the index of the nearest cell.
- * If its beyond the last book, then this returns the index of the last book.
+ * If it's beyond the last book, then this returns the index of the last book.
  */
 export function indexAt(layout: GridLayout, count: number, x: number, y: number): number {
   const column = Math.floor((x + layout.gap / 2) / (layout.columnWidth + layout.gap));
