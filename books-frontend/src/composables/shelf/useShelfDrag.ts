@@ -119,6 +119,10 @@ export function useShelfDrag(options: ShelfDragOptions) {
   // Touch
 
   function onTouchStart(event: TouchEvent) {
+    // Keeps a held or dragged book with its finger when another finger touches the grid
+    if (bookPress.value?.state === "held" || bookPress.value?.state === "dragging") {
+      return;
+    }
     endPress();
 
     const touch = event.touches[0];

@@ -241,10 +241,15 @@ describe("BookShelf", () => {
       .map((tile) => tile.props().book.id);
   }
 
-  /** Sends a touch event from `target`: a finger at `x`/`y`, or none left for `touchend`. */
-  function touch(type: string, target: EventTarget, x = 0, y = 0) {
+  /**
+   * Sends a touch event from `target`, with `fingers` on the screen at `x`/`y`. One finger, unless `fingers` says
+   * otherwise or the event lets go of it.
+   */
+  function touch(type: string, target: EventTarget, x = 0, y = 0, fingers = type === "touchend" ? 0 : 1) {
     const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [{ clientX: x, clientY: y }] });
+    Object.defineProperty(event, "touches", {
+      value: Array.from({ length: fingers }, () => ({ clientX: x, clientY: y })),
+    });
     target.dispatchEvent(event);
   }
 
@@ -411,6 +416,23 @@ describe("BookShelf", () => {
       book_id_before: null,
       book_id_after: 1,
     });
+  });
+
+  it("keeps dragging a book when a second finger touches the grid", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" });
+    await flush();
+    getShelfBooks.mockResolvedValue(page([books[1]!, books[0]!]));
+
+    const [firstCover, secondCover] = wrapper.findAll(".grid-cover-link").map((link) => link.element);
+    touch("touchstart", secondCover!, 30, 0);
+    await waitUntilHeld();
+    touch("touchmove", secondCover!, 0, 0);
+    touch("touchstart", firstCover!, 0, 0, 2);
+    touch("touchend", secondCover!);
+    await flush();
+
+    expect(shownIds(wrapper)).toEqual([2, 1]);
+    expect(reorderShelfItem).toHaveBeenCalled();
   });
 
   /**
