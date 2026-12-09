@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import BookCard from "../BookCard/BookCard.vue";
 import BookContextMenu from "./BookContextMenu.vue";
 import BookCoverTile from "./BookCoverTile.vue";
-import ShelfViewModeToggle from "./ShelfViewModeToggle.vue";
+import ShelfSettingsMenu from "./ShelfSettingsMenu.vue";
 import ShelfCollapseToggle from "./ShelfCollapseToggle.vue";
 import type { ShelfRef } from "../../../api/types";
 import { useContextMenu } from "../../../composables/useContextMenu";
@@ -173,7 +173,7 @@ async function handleContextRemove() {
         </ShelfCollapseToggle>
         <template v-else>{{ title }}</template>
       </h2>
-      <ShelfViewModeToggle v-if="!isCollapsed" v-model="viewMode" class="shelf-view-toggle" />
+      <ShelfSettingsMenu v-if="!isCollapsed" v-model="viewMode" />
     </header>
 
     <div v-show="!isCollapsed" :id="contentId">
@@ -270,10 +270,6 @@ async function handleContextRemove() {
   gap: var(--spacing-sm);
   min-height: 30px;
   margin-bottom: var(--spacing-sm);
-}
-
-.shelf-view-toggle {
-  margin-left: auto;
 }
 
 .book-shelf-title {

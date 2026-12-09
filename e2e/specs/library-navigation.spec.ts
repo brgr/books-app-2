@@ -149,7 +149,8 @@ for (const mode of ["list", "grid"] as const) {
       await page.goto(mode === "list" ? "/" : "/shelves/custom/999");
 
       if (mode === "grid") {
-        await page.getByRole("button", { name: "Grid view" }).click();
+        await page.getByRole("button", { name: "Shelf settings" }).click();
+        await page.getByRole("menuitemradio", { name: "Grid view" }).click();
       } else {
         // The retained To Read page was mounted at /, but its navigation link uses the alias.
         await expect(page.locator(".book-card")).toHaveCount(100);
@@ -231,7 +232,8 @@ for (const mode of ["list", "grid"] as const) {
     await expect(page.locator(".book-card")).toHaveCount(100);
 
     if (mode === "grid") {
-      await page.getByRole("button", { name: "Grid view" }).click();
+      await page.getByRole("button", { name: "Shelf settings" }).click();
+      await page.getByRole("menuitemradio", { name: "Grid view" }).click();
     }
 
     // The book at `index` in the shelf, found by its place: the grid doesn't render every book

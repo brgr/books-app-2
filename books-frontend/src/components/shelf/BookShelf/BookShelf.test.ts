@@ -67,6 +67,12 @@ function mountShelf(
   });
 }
 
+async function pickGridView(wrapper: VueWrapper) {
+  await wrapper.get('button[aria-label="Shelf settings"]').trigger("click");
+  const gridItem = wrapper.findAll('[role="menuitemradio"]').find((item) => item.text() === "Grid view");
+  await gridItem!.trigger("click");
+}
+
 describe("BookShelf", () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -106,11 +112,11 @@ describe("BookShelf", () => {
     expect(untitled.find("h2").exists()).toBe(false);
   });
 
-  it("switches layout when the toggle is clicked, and remembers the reader's choice", async () => {
+  it("switches layout when picked from the settings menu, and remembers the reader's choice", async () => {
     const wrapper = mountShelf();
     await flush();
 
-    await wrapper.find('.view-btn[title="Grid view"]').trigger("click");
+    await pickGridView(wrapper);
 
     expect(wrapper.find(".books-grid").exists()).toBe(true);
     expect(localStorage.getItem("shelfViewMode:reading:started")).toBe("grid");
@@ -132,14 +138,14 @@ describe("BookShelf", () => {
     expect(toggle.text()).toBe("Paused Books");
     expect(toggle.attributes("aria-expanded")).toBe("false");
     expect(content.isVisible()).toBe(false);
-    expect(wrapper.find(".view-toggle").exists()).toBe(false);
+    expect(wrapper.find(".shelf-settings").exists()).toBe(false);
 
     await toggle.trigger("click");
 
     expect(toggle.attributes("aria-expanded")).toBe("true");
     expect(content.isVisible()).toBe(true);
     expect(wrapper.findAllComponents(BookCard)).toHaveLength(2);
-    expect(wrapper.find(".view-toggle").exists()).toBe(true);
+    expect(wrapper.find(".shelf-settings").exists()).toBe(true);
     expect(localStorage.getItem("shelfCollapsed:reading:paused")).toBe("false");
     wrapper.unmount();
   });
@@ -176,7 +182,7 @@ describe("BookShelf", () => {
     const wrapper = mountShelf({ shelf: "reading:paused", title: "Paused Books", collapsible: true });
     await flush();
     await wrapper.get("h2 button").trigger("click");
-    await wrapper.get('.view-btn[title="Grid view"]').trigger("click");
+    await pickGridView(wrapper);
     await wrapper.get("h2 button").trigger("click");
     expect(wrapper.get(".books-grid").isVisible()).toBe(false);
     await wrapper.get("h2 button").trigger("click");
