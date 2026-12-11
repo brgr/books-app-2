@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { ViewMode } from "../../../composables/shelf/useShelfViewMode";
+import PencilIcon from "../../icons/PencilIcon.vue";
+
+defineProps<{
+  /** Whether the menu offers to rename or delete the shelf. */
+  canEdit?: boolean;
+}>();
+
+const emit = defineEmits<{ edit: [] }>();
 
 const viewMode = defineModel<ViewMode>({ required: true });
 const isOpen = ref(false);
@@ -8,6 +16,11 @@ const isOpen = ref(false);
 function selectViewMode(mode: ViewMode) {
   viewMode.value = mode;
   isOpen.value = false;
+}
+
+function editShelf() {
+  isOpen.value = false;
+  emit("edit");
 }
 </script>
 
@@ -84,6 +97,13 @@ function selectViewMode(mode: ViewMode) {
         </svg>
         Grid view
       </button>
+      <template v-if="canEdit">
+        <hr class="shelf-settings-separator" />
+        <button type="button" class="shelf-settings-item" role="menuitem" @click="editShelf">
+          <PencilIcon width="18" height="18" aria-hidden="true" />
+          Edit shelf
+        </button>
+      </template>
     </div>
   </div>
 </template>
@@ -208,5 +228,11 @@ function selectViewMode(mode: ViewMode) {
 
 .shelf-settings-item[aria-checked="true"] {
   color: var(--color-primary);
+}
+
+.shelf-settings-separator {
+  margin: var(--spacing-xs) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
 }
 </style>

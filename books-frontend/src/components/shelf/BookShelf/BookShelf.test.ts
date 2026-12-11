@@ -51,6 +51,8 @@ function mountShelf(
     collapsible?: boolean;
     showProgress?: boolean;
     defaultViewMode?: "list" | "grid";
+    canEdit?: boolean;
+    onEdit?: () => void;
   } = {},
 ) {
   const Host = defineComponent({
@@ -224,6 +226,20 @@ describe("BookShelf", () => {
 
     // BookCardShelf also carries a .book-shelf class, so this pins the shelf's own root element
     expect(wrapper.find("section.book-shelf").exists()).toBe(false);
+  });
+
+  it("keeps the menu of an editable shelf that is empty, and asks to edit the shelf from it", async () => {
+    getShelfBooks.mockResolvedValue(page([]));
+    const onEdit = vi.fn();
+    const wrapper = mountShelf({ canEdit: true, onEdit });
+    await flush();
+
+    await wrapper.get('button[aria-label="Shelf settings"]').trigger("click");
+    const editItem = wrapper.findAll('[role="menuitem"]').find((item) => item.text() === "Edit shelf");
+    await editItem!.trigger("click");
+
+    expect(onEdit).toHaveBeenCalledOnce();
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
   });
 
   it("opens the context menu where a book reports a long press", async () => {

@@ -30,9 +30,13 @@ const props = withDefaults(
     defaultViewMode?: ViewMode;
     /** Whether this shelf supports removing a book without removing it from the library. */
     canRemoveFromShelf?: boolean;
+    /** Whether the shelf's menu offers to rename or delete the shelf. The menu then stays even when the shelf is empty. */
+    canEdit?: boolean;
   }>(),
   { title: null, showProgress: false, paginated: false, defaultViewMode: "list" },
 );
+
+const emit = defineEmits<{ edit: [] }>();
 
 const router = useRouter();
 const seedBook = useSeedBook();
@@ -153,15 +157,16 @@ async function handleContextRemove() {
 </script>
 
 <template>
-  <!-- Nothing to show at all (an empty shelf, still loading) leaves no box behind, so the page's
-       spacing between shelves never has to account for invisible ones. -->
-  <section v-if="books.length || error || showSentinel" class="book-shelf">
+  <!-- If a shelf has no books, this v-if leaves the shelf out of the page. The library page always puts
+       a gap above each shelf. If an empty shelf was kept, we would have two gaps. Therefore it's
+       important to not display it at all. -->
+  <section v-if="books.length || error || showSentinel || canEdit" class="book-shelf">
     <div v-if="error" class="error">
       {{ error }}
     </div>
 
-    <!-- Titleless shelves still get the shelf header row, so their toggle stays where a titled shelf's would be. -->
-    <header v-if="books.length" class="book-shelf-header">
+    <!-- Titleless shelves still get the shelf header row, so their menu stays where a titled shelf's would be. -->
+    <header v-if="books.length || canEdit" class="book-shelf-header">
       <h2 v-if="title" class="book-shelf-title">
         <ShelfCollapseToggle
           v-if="collapsible"
@@ -173,7 +178,7 @@ async function handleContextRemove() {
         </ShelfCollapseToggle>
         <template v-else>{{ title }}</template>
       </h2>
-      <ShelfSettingsMenu v-if="!isCollapsed" v-model="viewMode" />
+      <ShelfSettingsMenu v-if="!isCollapsed" v-model="viewMode" :can-edit="canEdit" @edit="emit('edit')" />
     </header>
 
     <div v-show="!isCollapsed" :id="contentId">

@@ -107,11 +107,10 @@ async function confirmDeleteShelf() {
       <template v-else>
         <header class="shelf-heading">
           <h1>{{ shelf.display_name }}</h1>
-          <button type="button" class="btn-small" @click="openEditShelf">Edit shelf</button>
         </header>
 
+        <BookShelf :shelf="shelfRef" :title="null" paginated can-remove-from-shelf can-edit @edit="openEditShelf" />
         <p v-if="allShelvesEmpty" class="empty-state">No books on this shelf yet.</p>
-        <BookShelf :shelf="shelfRef" :title="null" paginated can-remove-from-shelf />
       </template>
     </div>
 
@@ -137,11 +136,7 @@ async function confirmDeleteShelf() {
   background: var(--color-bg);
 }
 .shelf-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   margin: var(--spacing-lg) 0;
-  gap: var(--spacing-md);
 }
 h1 {
   margin: 0;
