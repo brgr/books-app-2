@@ -69,7 +69,7 @@ function showDeleteConfirmation() {
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-danger" :disabled="saving" @click="showDeleteConfirmation">
+            <button type="button" class="btn-danger delete-action" :disabled="saving" @click="showDeleteConfirmation">
               Delete shelf
             </button>
             <button type="button" :disabled="saving" @click="close">Cancel</button>
@@ -118,6 +118,9 @@ function showDeleteConfirmation() {
   border-radius: var(--border-radius);
   background: var(--color-bg-card);
   color: var(--color-text);
+}
+.modal-footer .delete-action {
+  margin-right: auto;
 }
 .action-error {
   margin: var(--spacing-sm) 0 0;
