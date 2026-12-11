@@ -105,11 +105,16 @@ async function confirmDeleteShelf() {
       <div v-else-if="!shelves" class="loading">Loading shelf...</div>
       <div v-else-if="!shelf" class="empty-state">This shelf no longer exists.</div>
       <template v-else>
-        <header class="shelf-heading">
-          <h1>{{ shelf.display_name }}</h1>
-        </header>
-
-        <BookShelf :shelf="shelfRef" :title="null" paginated can-remove-from-shelf can-edit @edit="openEditShelf" />
+        <BookShelf
+          class="custom-shelf"
+          :shelf="shelfRef"
+          :title="shelf.display_name"
+          heading-type="page"
+          paginated
+          can-remove-from-shelf
+          can-edit
+          @edit="openEditShelf"
+        />
         <p v-if="allShelvesEmpty" class="empty-state">No books on this shelf yet.</p>
       </template>
     </div>
@@ -135,12 +140,8 @@ async function confirmDeleteShelf() {
   padding-bottom: 112px;
   background: var(--color-bg);
 }
-.shelf-heading {
-  margin: var(--spacing-lg) 0;
-}
-h1 {
-  margin: 0;
-  font-size: 1.5rem;
+.custom-shelf {
+  margin-top: var(--spacing-lg);
 }
 .empty-state {
   text-align: center;

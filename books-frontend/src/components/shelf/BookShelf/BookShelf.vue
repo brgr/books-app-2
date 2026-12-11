@@ -5,7 +5,7 @@ import BookCard from "../BookCard/BookCard.vue";
 import BookContextMenu from "./BookContextMenu.vue";
 import BookCoverTile from "./BookCoverTile.vue";
 import ShelfSettingsMenu from "./ShelfSettingsMenu.vue";
-import ShelfCollapseToggle from "./ShelfCollapseToggle.vue";
+import ShelfTitle from "./ShelfTitle.vue";
 import type { ShelfRef } from "../../../api/types";
 import { useContextMenu } from "../../../composables/useContextMenu";
 import { useInfiniteScroll } from "../../../composables/useInfiniteScroll";
@@ -21,6 +21,8 @@ const props = withDefaults(
     shelf: ShelfRef;
     /** Heading above the shelf. Omitted when the page shows a single, self-evident shelf. */
     title?: string | null;
+    /** "page" when the shelf is the page's main content, "section" when it is one of several shelves on a page. */
+    headingType?: "page" | "section";
     /** Start folded until the reader expands the shelf; remember their choice on this device. */
     collapsible?: boolean;
     showProgress?: boolean;
@@ -33,7 +35,7 @@ const props = withDefaults(
     /** Whether the shelf's menu offers to rename or delete the shelf. The menu then stays even when the shelf is empty. */
     canEdit?: boolean;
   }>(),
-  { title: null, showProgress: false, paginated: false, defaultViewMode: "list" },
+  { title: null, headingType: "section", showProgress: false, paginated: false, defaultViewMode: "list" },
 );
 
 const emit = defineEmits<{ edit: [] }>();
@@ -167,17 +169,15 @@ async function handleContextRemove() {
 
     <!-- Titleless shelves still get the shelf header row, so their menu stays where a titled shelf's would be. -->
     <header v-if="books.length || canEdit" class="book-shelf-header">
-      <h2 v-if="title" class="book-shelf-title">
-        <ShelfCollapseToggle
-          v-if="collapsible"
-          :collapsed="isCollapsed"
-          :controls="contentId"
-          @toggle="toggleCollapsed"
-        >
-          {{ title }}
-        </ShelfCollapseToggle>
-        <template v-else>{{ title }}</template>
-      </h2>
+      <ShelfTitle
+        v-if="title"
+        :title="title"
+        :heading-type="headingType"
+        :collapsible="collapsible"
+        :collapsed="isCollapsed"
+        :controls="contentId"
+        @toggle="toggleCollapsed"
+      />
       <ShelfSettingsMenu v-if="!isCollapsed" v-model="viewMode" :can-edit="canEdit" @edit="emit('edit')" />
     </header>
 
@@ -275,15 +275,6 @@ async function handleContextRemove() {
   gap: var(--spacing-sm);
   min-height: 30px;
   margin-bottom: var(--spacing-sm);
-}
-
-.book-shelf-title {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--color-text);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .books-container {
