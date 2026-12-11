@@ -3,7 +3,10 @@ import { useQueryClient } from "@tanstack/vue-query";
 import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
 import { createShelf } from "../api/books";
+import type { Shelf } from "../api/types";
+import PencilIcon from "../components/icons/PencilIcon.vue";
 import NavigationBar from "../components/navigation/NavigationBar.vue";
+import CustomShelfEditModal from "../components/shelf/CustomShelfEditModal.vue";
 import { useShelves } from "../composables/useShelves";
 import { queryKeys } from "../query/keys";
 
@@ -12,15 +15,28 @@ const queryClient = useQueryClient();
 const { data: shelves, error } = useShelves();
 const customShelves = computed(() => (shelves.value ?? []).filter((shelf) => shelf.ref.startsWith("custom:")));
 const abandonedShelf = computed(() => (shelves.value ?? []).find((shelf) => shelf.ref === "reading:abandoned"));
-const shelvesToDisplay = computed(() => [
-  ...(abandonedShelf.value && abandonedShelf.value.book_count > 0 ? [abandonedShelf.value] : []),
-  ...customShelves.value,
-]);
+// The abandoned shelf is built in and can't be edited: it gets a box of its own above the reader's shelves
+const shelfGroups = computed(() =>
+  [
+    abandonedShelf.value && abandonedShelf.value.book_count > 0 ? [abandonedShelf.value] : [],
+    customShelves.value,
+  ].filter((group) => group.length),
+);
 const showCreateShelf = ref(false);
 const newShelfName = ref("");
 const creating = ref(false);
 const createError = ref("");
 const newShelfNameInput = ref<HTMLInputElement | null>(null);
+
+const editedShelf = ref<Shelf | null>(null);
+
+function removeDeletedShelf() {
+  const deleted = editedShelf.value?.ref;
+  editedShelf.value = null;
+
+  queryClient.setQueryData<Shelf[]>(queryKeys.shelves.list(), (list) => list?.filter((item) => item.ref !== deleted));
+  void queryClient.invalidateQueries({ queryKey: queryKeys.shelves.list() });
+}
 
 async function openCreateShelf() {
   showCreateShelf.value = true;
@@ -86,27 +102,42 @@ async function createNewShelf() {
           </button>
         </header>
 
-        <div v-if="shelvesToDisplay.length" class="shelf-list">
-          <RouterLink
-            v-for="shelf in shelvesToDisplay"
-            :key="shelf.ref"
-            class="shelf-row"
-            :to="
-              shelf.ref === 'reading:abandoned'
-                ? { name: 'shelf', params: { shelf: 'abandoned' } }
-                : { name: 'custom-shelf', params: { id: shelf.ref.slice('custom:'.length) } }
-            "
-          >
-            <span class="shelf-details">
+        <div v-for="(group, index) in shelfGroups" :key="index" class="shelf-list">
+          <div v-for="shelf in group" :key="shelf.ref" class="shelf-row">
+            <RouterLink
+              class="shelf-link"
+              :to="
+                shelf.ref === 'reading:abandoned'
+                  ? { name: 'shelf', params: { shelf: 'abandoned' } }
+                  : { name: 'custom-shelf', params: { id: shelf.ref.slice('custom:'.length) } }
+              "
+            >
               <span class="shelf-name">{{ shelf.display_name }}</span>
               <span class="shelf-count">{{ shelf.book_count }} {{ shelf.book_count === 1 ? "book" : "books" }}</span>
-            </span>
+            </RouterLink>
+            <button
+              v-if="shelf.ref.startsWith('custom:')"
+              type="button"
+              class="shelf-edit"
+              :aria-label="`Edit shelf ${shelf.display_name}`"
+              title="Edit shelf"
+              @click="editedShelf = shelf"
+            >
+              <PencilIcon width="16" height="16" aria-hidden="true" />
+            </button>
             <span class="shelf-chevron" aria-hidden="true">›</span>
-          </RouterLink>
+          </div>
         </div>
         <div v-if="!customShelves.length" class="empty-state">No custom shelves yet. Create one to get started.</div>
       </template>
     </main>
+
+    <CustomShelfEditModal
+      v-if="editedShelf"
+      :shelf="editedShelf"
+      @close="editedShelf = null"
+      @deleted="removeDeletedShelf"
+    />
 
     <Teleport to="body">
       <div v-if="showCreateShelf" class="modal-overlay" @click.self="closeCreateShelf">
@@ -175,7 +206,7 @@ async function createNewShelf() {
   line-height: 1;
 }
 .add-shelf-button:focus-visible,
-.shelf-row:focus-visible {
+.shelf-link:focus-visible::after {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
@@ -203,7 +234,11 @@ async function createNewShelf() {
   border: 1px solid var(--color-border);
   border-radius: 6px;
 }
+.shelf-list + .shelf-list {
+  margin-top: var(--spacing-md);
+}
 .shelf-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
@@ -211,19 +246,45 @@ async function createNewShelf() {
   width: 100%;
   min-height: 56px;
   padding: var(--spacing-md);
-  color: var(--color-text);
-  text-decoration: none;
   transition: background-color 0.15s ease;
 }
 .shelf-row:hover {
   background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
 }
-.shelf-details {
+.shelf-link {
   display: flex;
   align-items: center;
   flex: 1;
   min-width: 0;
   gap: var(--spacing-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.shelf-link:focus-visible {
+  outline: none;
+}
+/* Stretches the link over the whole row, so the row opens the shelf everywhere except on its edit button */
+.shelf-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.shelf-edit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+}
+.shelf-edit:hover,
+.shelf-edit:focus-visible {
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 .shelf-name {
   flex: 1;
