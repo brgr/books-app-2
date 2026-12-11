@@ -50,8 +50,20 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
           <BookShelf shelf="reading:paused" :title="shelfName('reading:paused')" collapsible />
           <BookShelf shelf="reading:want_to_read" :title="shelfName('reading:want_to_read')" paginated />
         </template>
-        <BookShelf v-else-if="shelfFilter === 'finished'" shelf="reading:finished" paginated />
-        <BookShelf v-else shelf="reading:abandoned" :title="shelfName('reading:abandoned')" paginated />
+        <BookShelf
+          v-else-if="shelfFilter === 'finished'"
+          shelf="reading:finished"
+          :title="shelfName('reading:finished')"
+          heading-type="page"
+          paginated
+        />
+        <BookShelf
+          v-else
+          shelf="reading:abandoned"
+          :title="shelfName('reading:abandoned')"
+          heading-type="page"
+          paginated
+        />
       </div>
     </div>
     <GoToTopButton />

@@ -168,7 +168,7 @@ async function handleContextRemove() {
     </div>
 
     <!-- Titleless shelves still get the shelf header row, so their menu stays where a titled shelf's would be. -->
-    <header v-if="books.length || canEdit" class="book-shelf-header">
+    <header v-if="books.length || canEdit" class="book-shelf-header" :class="headingType">
       <ShelfTitle
         v-if="title"
         :title="title"
@@ -275,6 +275,10 @@ async function handleContextRemove() {
   gap: var(--spacing-sm);
   min-height: 30px;
   margin-bottom: var(--spacing-sm);
+}
+
+.book-shelf-header.page {
+  margin-bottom: var(--spacing-md);
 }
 
 .books-container {
