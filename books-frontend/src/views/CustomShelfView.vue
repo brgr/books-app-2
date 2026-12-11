@@ -2,7 +2,6 @@
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { deleteShelf, renameShelf } from "../api/books";
 import { parseShelfRef, type Shelf, type ShelfRef } from "../api/types";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
 import CustomShelfEditModal from "../components/shelf/CustomShelfEditModal.vue";
@@ -30,64 +29,23 @@ const { data: shelves, error: shelvesError, refetch } = useShelves();
 const shelf = computed(() => (shelves.value ?? []).find((item) => item.ref === shelfRef.value));
 const { allShelvesEmpty } = provideLibraryPage({ searchQuery });
 const showEditShelf = ref(false);
-const saving = ref(false);
-const actionError = ref("");
 
 function openEditShelf() {
-  actionError.value = "";
   showEditShelf.value = true;
 }
 
 function closeEditShelf() {
   showEditShelf.value = false;
-  actionError.value = "";
 }
 
-function clearActionError() {
-  actionError.value = "";
-}
+async function leaveDeletedShelf() {
+  const deleted = shelfRef.value;
 
-async function saveRename(name: string) {
-  if (saving.value) {
-    return;
-  }
+  // After deleting the shelf, remove that shelf from the navigation and go back to the custom shelves page instead
+  await router.replace({ name: "custom-shelves" });
 
-  saving.value = true;
-  actionError.value = "";
-  try {
-    await renameShelf(shelfRef.value, name);
-    await queryClient.invalidateQueries({ queryKey: queryKeys.shelves.list() });
-    closeEditShelf();
-  } catch (error) {
-    console.error("Failed to rename shelf:", error);
-    actionError.value = error instanceof Error ? error.message : "Failed to rename shelf.";
-  } finally {
-    saving.value = false;
-  }
-}
-
-async function confirmDeleteShelf() {
-  if (saving.value) {
-    return;
-  }
-
-  saving.value = true;
-  actionError.value = "";
-  try {
-    const deleted = shelfRef.value;
-    await deleteShelf(deleted);
-
-    // After deleting the shelf, remove that shelf from the navigation and go back to the custom shelves page instead
-    await router.replace({ name: "custom-shelves" });
-
-    queryClient.setQueryData<Shelf[]>(queryKeys.shelves.list(), (list) => list?.filter((item) => item.ref !== deleted));
-    void queryClient.invalidateQueries({ queryKey: queryKeys.shelves.list() });
-  } catch (error) {
-    console.error("Failed to delete shelf:", error);
-    actionError.value = error instanceof Error ? error.message : "Failed to delete shelf.";
-  } finally {
-    saving.value = false;
-  }
+  queryClient.setQueryData<Shelf[]>(queryKeys.shelves.list(), (list) => list?.filter((item) => item.ref !== deleted));
+  void queryClient.invalidateQueries({ queryKey: queryKeys.shelves.list() });
 }
 </script>
 
@@ -122,14 +80,10 @@ async function confirmDeleteShelf() {
     <GoToTopButton />
 
     <CustomShelfEditModal
-      v-if="showEditShelf"
-      :shelf-name="shelf?.display_name ?? ''"
-      :saving="saving"
-      :error="actionError"
+      v-if="showEditShelf && shelf"
+      :shelf="shelf"
       @close="closeEditShelf"
-      @rename="saveRename"
-      @request-delete="clearActionError"
-      @delete="confirmDeleteShelf"
+      @deleted="leaveDeletedShelf"
     />
   </div>
 </template>

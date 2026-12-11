@@ -1,22 +1,26 @@
 <script setup lang="ts">
+import { useQueryClient } from "@tanstack/vue-query";
 import { nextTick, onMounted, ref } from "vue";
+import { deleteShelf, renameShelf } from "../../api/books";
+import type { Shelf } from "../../api/types";
+import { queryKeys } from "../../query/keys";
 
 const props = defineProps<{
-  shelfName: string;
-  saving: boolean;
-  error: string;
+  shelf: Shelf;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  rename: [name: string];
-  requestDelete: [];
-  delete: [];
+  /** Sent after the shelf was deleted. Whoever opened the dialog handles what comes next, e.g. leaving the shelf's page. */
+  deleted: [];
 }>();
 
+const queryClient = useQueryClient();
 const mode = ref<"edit" | "delete">("edit");
-const name = ref(props.shelfName);
+const name = ref(props.shelf.display_name);
 const nameInput = ref<HTMLInputElement | null>(null);
+const saving = ref(false);
+const error = ref("");
 
 async function focusNameInput() {
   await nextTick();
@@ -27,21 +31,54 @@ async function focusNameInput() {
 onMounted(focusNameInput);
 
 function close() {
-  if (!props.saving) {
+  if (!saving.value) {
     emit("close");
   }
 }
 
-function submitRename() {
+async function submitRename() {
   const trimmedName = name.value.trim();
-  if (trimmedName && !props.saving) {
-    emit("rename", trimmedName);
+  if (!trimmedName || saving.value) {
+    return;
+  }
+
+  saving.value = true;
+  error.value = "";
+
+  try {
+    await renameShelf(props.shelf.ref, trimmedName);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.shelves.list() });
+    emit("close");
+  } catch (renameError) {
+    console.error("Failed to rename shelf:", renameError);
+    error.value = renameError instanceof Error ? renameError.message : "Failed to rename shelf.";
+  } finally {
+    saving.value = false;
   }
 }
 
 function showDeleteConfirmation() {
   mode.value = "delete";
-  emit("requestDelete");
+  error.value = "";
+}
+
+async function confirmDelete() {
+  if (saving.value) {
+    return;
+  }
+
+  saving.value = true;
+  error.value = "";
+
+  try {
+    await deleteShelf(props.shelf.ref);
+    // Stays disabled while the page moves on from the deleted shelf
+    emit("deleted");
+  } catch (deleteError) {
+    console.error("Failed to delete shelf:", deleteError);
+    error.value = deleteError instanceof Error ? deleteError.message : "Failed to delete shelf.";
+    saving.value = false;
+  }
 }
 </script>
 
@@ -90,12 +127,12 @@ function showDeleteConfirmation() {
       >
         <div class="modal-header"><h3 id="delete-shelf-title">Delete shelf?</h3></div>
         <div class="modal-body">
-          <p>Delete “{{ shelfName }}”? Its books will remain in your library.</p>
+          <p>Delete “{{ shelf.display_name }}”? Its books will remain in your library.</p>
           <p v-if="error" class="action-error">{{ error }}</p>
         </div>
         <div class="modal-footer">
           <button type="button" :disabled="saving" @click="close">Cancel</button>
-          <button type="button" class="btn-danger" :disabled="saving" @click="emit('delete')">
+          <button type="button" class="btn-danger" :disabled="saving" @click="confirmDelete">
             {{ saving ? "Deleting…" : "Delete shelf" }}
           </button>
         </div>
