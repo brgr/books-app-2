@@ -1,0 +1,21 @@
+{
+  // Dev environment for GitHub Codespaces: installs both apps, seeds sample data and starts the dev servers.
+  // Open the "Books app" port from the Ports tab (log in as dev / devpassword).
+  "name": "Books App",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+  },
+  "containerEnv": {
+    // Vite answers only to hosts it knows; Codespaces forwards ports under *.app.github.dev.
+    "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS": ".app.github.dev"
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postStartCommand": "bash .devcontainer/start-dev-servers.sh",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Books app", "onAutoForward": "openBrowser" },
+    // The frontend proxies /api and /uploads to the backend, so only Vite's port needs to be opened.
+    "8000": { "label": "Backend API", "onAutoForward": "silent" }
+  }
+}
