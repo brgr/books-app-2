@@ -66,15 +66,14 @@ function readCollapsed(): boolean {
   }
 }
 
-function toggleCollapsed() {
-  isCollapsed.value = !isCollapsed.value;
+watch(isCollapsed, (collapsed) => {
   closeContextMenu();
   try {
-    localStorage.setItem(collapseStorageKey, String(isCollapsed.value));
+    localStorage.setItem(collapseStorageKey, String(collapsed));
   } catch {
     // The toggle still works when browser storage is unavailable.
   }
-}
+});
 
 const { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBook, moveBookToEdge } =
   useShelfBooks(props);
@@ -171,12 +170,11 @@ async function handleContextRemove() {
     <header v-if="books.length || canEdit" class="book-shelf-header" :class="headingType">
       <ShelfTitle
         v-if="title"
-        :title="title"
-        :heading-type="headingType"
-        :collapsible="collapsible"
-        :collapsed="isCollapsed"
+        v-model:collapsed="isCollapsed"
+        :title
+        :heading-type
+        :collapsible
         :controls="contentId"
-        @toggle="toggleCollapsed"
       />
       <ShelfSettingsMenu v-if="!isCollapsed" v-model="viewMode" :can-edit="canEdit" @edit="emit('edit')" />
     </header>

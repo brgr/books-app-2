@@ -7,17 +7,16 @@ defineProps<{
   headingType: "page" | "section";
   /** Whether the title folds the shelf. Only a section folds: a page's shelf is the whole page. */
   collapsible?: boolean;
-  collapsed: boolean;
   /** Id of the shelf's content, which the fold shows and hides. */
   controls: string;
 }>();
-defineEmits<{ toggle: [] }>();
+const collapsed = defineModel<boolean>("collapsed", { required: true });
 </script>
 
 <template>
   <h1 v-if="headingType === 'page'" class="shelf-page-title">{{ title }}</h1>
   <h2 v-else class="shelf-section-title">
-    <ShelfCollapseToggle v-if="collapsible" :collapsed="collapsed" :controls="controls" @toggle="$emit('toggle')">
+    <ShelfCollapseToggle v-if="collapsible" :collapsed :controls @toggle="collapsed = !collapsed">
       {{ title }}
     </ShelfCollapseToggle>
     <template v-else>{{ title }}</template>
