@@ -26,13 +26,8 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
     {
-      path: "/",
-      name: "books",
-      component: ToReadView,
-      meta: { requiresAuth: true },
-    },
-    {
       path: "/shelves/to-read",
+      alias: "/",
       name: "to-read",
       component: ToReadView,
       meta: { requiresAuth: true },
@@ -116,7 +111,7 @@ router.beforeEach(async (to) => {
     return { name: "login" };
   } else if (to.name === "login" && isAuthenticated()) {
     // Redirect to books if user is already authenticated and trying to access login
-    return { name: "books" };
+    return { name: "to-read" };
   }
 });
 

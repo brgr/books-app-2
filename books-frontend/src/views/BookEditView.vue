@@ -65,7 +65,7 @@ function handleCancel() {
   if (book.value) {
     router.push({ name: "book-detail", params: { id: book.value.id } });
   } else {
-    router.push({ name: "books" });
+    router.push({ name: "to-read" });
   }
 }
 
@@ -82,7 +82,7 @@ async function handleDelete() {
     await deleteBook(book.value.id);
     invalidateAfter.bookDeleted(book.value.id);
 
-    router.push({ name: "books" });
+    router.push({ name: "to-read" });
   } catch (err) {
     console.error("Failed to delete book:", err);
     error.value = "Failed to delete book. Please try again.";

@@ -42,7 +42,7 @@ async function handleTabKeydown(event: KeyboardEvent) {
       <div class="page-header">
         <h1>Add book</h1>
 
-        <RouterLink :to="{ name: 'books' }" class="btn btn-small">Cancel</RouterLink>
+        <RouterLink :to="{ name: 'to-read' }" class="btn btn-small">Cancel</RouterLink>
       </div>
 
       <div class="mode-tabs" role="tablist" aria-label="Add book method" @keydown="handleTabKeydown">

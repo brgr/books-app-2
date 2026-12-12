@@ -11,8 +11,8 @@ import { queryKeys } from "../query/keys";
 enableAutoUnmount(afterEach);
 
 vi.mock("vue-router", () => ({
-  useRoute: () => ({ name: "books", path: "/", params: { id: "1" }, fullPath: "/" }),
-  useRouter: () => ({ push: vi.fn(), resolve: () => ({ name: "books", path: "/", params: {} }) }),
+  useRoute: () => ({ name: "to-read", path: "/", params: { id: "1" }, fullPath: "/" }),
+  useRouter: () => ({ push: vi.fn(), resolve: () => ({ name: "to-read", path: "/", params: {} }) }),
 }));
 vi.mock("../api/books", () => ({
   getBook: vi.fn(),

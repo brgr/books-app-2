@@ -20,7 +20,7 @@ async function mountAddView() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/", name: "books", component: { template: "<div />" } },
+      { path: "/shelves/to-read", alias: "/", name: "to-read", component: { template: "<div />" } },
       { path: "/books/add", name: "book-add", component: BookAddView },
       { path: "/books/:id", name: "book-detail", component: { template: "<div>Book details</div>" } },
       { path: "/other", name: "other", component: { template: "<div>Other page</div>" } },
@@ -141,7 +141,7 @@ describe("adding a book", () => {
       }),
     );
     expect(invalidateAfter.bookAdded).toHaveBeenCalledOnce();
-    expect(router.currentRoute.value.name).toBe("books");
+    expect(router.currentRoute.value.name).toBe("to-read");
   });
 
   it("does not redirect after leaving while the selection is being saved", async () => {
@@ -162,7 +162,7 @@ describe("adding a book", () => {
 
     await wrapper.get(".page-header a").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.name).toBe("books");
+    expect(router.currentRoute.value.name).toBe("to-read");
     expect(wrapper.findComponent(BookAddView).exists()).toBe(false);
 
     await router.push({ name: "other" });

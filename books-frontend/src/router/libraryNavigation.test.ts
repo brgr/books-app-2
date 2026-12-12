@@ -6,8 +6,7 @@ function testRouter() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/", name: "books", component: {} },
-      { path: "/shelves/to-read", name: "to-read", component: {} },
+      { path: "/shelves/to-read", alias: "/", name: "to-read", component: {} },
       { path: "/shelves/finished", name: "finished", component: {} },
       { path: "/shelves/abandoned", name: "abandoned", component: {} },
       { path: "/shelves/custom/:id", name: "custom-shelf", component: {} },

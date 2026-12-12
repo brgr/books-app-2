@@ -11,7 +11,7 @@ import { pageScroller } from "../utils/pageScroller";
 export function libraryPageKey(
   route: Pick<RouteLocationNormalized, "path"> & { name?: string | symbol | null },
 ): string | null {
-  if (route.name === "books" || route.name === "to-read") {
+  if (route.name === "to-read") {
     return "/shelves/to-read";
   }
   if (

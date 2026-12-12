@@ -70,7 +70,7 @@ async function handleSelectBook(book: GoogleBookResult) {
     invalidateAfter.bookAdded();
 
     if (!isUnmounted) {
-      await router.push({ name: "books" });
+      await router.push({ name: "to-read" });
     }
   } catch (err) {
     console.error("Failed to add book:", err);

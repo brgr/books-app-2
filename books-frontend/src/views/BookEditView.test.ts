@@ -33,7 +33,7 @@ async function mountEditView() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/", name: "books", component: { template: "<div />" } },
+      { path: "/shelves/to-read", alias: "/", name: "to-read", component: { template: "<div />" } },
       { path: "/books/:id/edit", name: "book-edit", component: BookEditView },
       { path: "/books/:id", name: "book-detail", component: { template: "<div>Book details</div>" } },
     ],

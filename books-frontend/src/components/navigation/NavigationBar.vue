@@ -11,7 +11,7 @@ import { isAuthenticated, logout } from "../../api/auth";
 const router = useRouter();
 const route = useRoute();
 const surface = computed(() => {
-  if (route.name === "books" || route.name === "to-read") {
+  if (route.name === "to-read") {
     return "to-read";
   }
   if (route.name === "finished") {
@@ -52,12 +52,7 @@ function closeMenu() {
         </router-link>
 
         <nav class="library-nav" :class="{ 'hide-on-mobile': !isLibraryPage }" aria-label="Library">
-          <LibraryNavLink
-            label="To Read"
-            :active="surface === 'to-read'"
-            :scroll-to-top-on-click="route.name === 'books'"
-            :to="{ name: 'to-read' }"
-          >
+          <LibraryNavLink label="To Read" :active="surface === 'to-read'" :to="{ name: 'to-read' }">
             <template #icon>
               <OpenBookIcon />
             </template>

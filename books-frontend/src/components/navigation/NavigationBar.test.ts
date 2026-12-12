@@ -7,8 +7,7 @@ async function mountNavigation(path: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/", name: "books" },
-      { path: "/shelves/to-read", name: "to-read" },
+      { path: "/shelves/to-read", alias: "/", name: "to-read" },
       { path: "/shelves/finished", name: "finished" },
       { path: "/shelves/abandoned", name: "abandoned" },
       { path: "/shelves", name: "custom-shelves" },

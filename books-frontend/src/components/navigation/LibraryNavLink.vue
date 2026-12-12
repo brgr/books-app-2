@@ -3,7 +3,7 @@ import { type RouteLocationRaw, RouterLink } from "vue-router";
 import { isPlainLeftClick } from "../../utils/click";
 import { scrollToTop } from "../../utils/scrollToTop";
 
-defineProps<{ label: string; active: boolean; to: RouteLocationRaw; scrollToTopOnClick?: boolean }>();
+defineProps<{ label: string; active: boolean; to: RouteLocationRaw }>();
 
 function handleClick(event: MouseEvent, reselected: boolean, navigate: (event: MouseEvent) => unknown) {
   // We want a plain click on the current tab to scroll to the top.
@@ -27,7 +27,7 @@ function handleClick(event: MouseEvent, reselected: boolean, navigate: (event: M
       :href="href"
       :aria-current="active ? 'page' : undefined"
       :class="['nav-button', { active }]"
-      @click="handleClick($event, isExactActive || scrollToTopOnClick, navigate)"
+      @click="handleClick($event, isExactActive, navigate)"
     >
       <slot name="icon" />
       <span class="nav-button-label">{{ label }}</span>
