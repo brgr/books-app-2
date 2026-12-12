@@ -8,8 +8,9 @@ async function mountNavigation(path: string) {
     history: createMemoryHistory(),
     routes: [
       { path: "/", name: "books" },
-      { path: "/shelves/:shelf", name: "shelf" },
+      { path: "/shelves/to-read", name: "to-read" },
       { path: "/shelves/finished", name: "finished" },
+      { path: "/shelves/abandoned", name: "abandoned" },
       { path: "/shelves", name: "custom-shelves" },
       { path: "/shelves/custom/:id", name: "custom-shelf" },
       { path: "/books/add", name: "book-add" },

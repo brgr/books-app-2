@@ -9,14 +9,14 @@ import { pageScroller } from "../utils/pageScroller";
  * We give / and /shelves/to-read the same key because both URLs show the To Read tab.
  */
 export function libraryPageKey(
-  route: Pick<RouteLocationNormalized, "params" | "path"> & { name?: string | symbol | null },
+  route: Pick<RouteLocationNormalized, "path"> & { name?: string | symbol | null },
 ): string | null {
-  if (route.name === "books" || (route.name === "shelf" && route.params.shelf === "to-read")) {
+  if (route.name === "books" || route.name === "to-read") {
     return "/shelves/to-read";
   }
   if (
-    route.name === "shelf" ||
     route.name === "finished" ||
+    route.name === "abandoned" ||
     route.name === "custom-shelf" ||
     route.name === "custom-shelves"
   ) {

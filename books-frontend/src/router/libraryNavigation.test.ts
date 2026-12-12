@@ -7,8 +7,9 @@ function testRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: "/", name: "books", component: {} },
-      { path: "/shelves/:shelf", name: "shelf", component: {} },
+      { path: "/shelves/to-read", name: "to-read", component: {} },
       { path: "/shelves/finished", name: "finished", component: {} },
+      { path: "/shelves/abandoned", name: "abandoned", component: {} },
       { path: "/shelves/custom/:id", name: "custom-shelf", component: {} },
       { path: "/books/:id", name: "book-detail", component: {} },
       { path: "/books/:id/edit", name: "book-edit", component: {} },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import type { ShelfRef } from "../api/types";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
 import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
@@ -8,17 +8,7 @@ import GoToTopButton from "../components/ui/GoToTopButton.vue";
 import { provideLibraryPage } from "../composables/useLibraryPage";
 import { useShelves } from "../composables/useShelves";
 
-const props = defineProps<{ shelf?: string }>();
-
 const searchQuery = ref("");
-// The shelf lives in the URL: /shelves/:shelf. Bare "/" is the shelf "to-read".
-const shelfFilter = computed<"to-read" | "abandoned">(() => {
-  if (props.shelf === "abandoned") {
-    return "abandoned";
-  }
-
-  return "to-read";
-});
 
 const { allShelvesEmpty } = provideLibraryPage({ searchQuery });
 
@@ -39,20 +29,11 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
       </div>
 
       <div class="shelves">
-        <template v-if="shelfFilter === 'to-read'">
-          <!-- Books in progress load as a single page of up to 100: more than a user realistically
-               reads at once. Worth revisiting if that ever stops holding. -->
-          <BookShelf shelf="reading:started" :title="shelfName('reading:started')" show-progress />
-          <BookShelf shelf="reading:paused" :title="shelfName('reading:paused')" collapsible />
-          <BookShelf shelf="reading:want_to_read" :title="shelfName('reading:want_to_read')" paginated />
-        </template>
-        <BookShelf
-          v-else
-          shelf="reading:abandoned"
-          :title="shelfName('reading:abandoned')"
-          heading-type="page"
-          paginated
-        />
+        <!-- Books in progress load as a single page of up to 100: more than a user realistically
+             reads at once. Worth revisiting if that ever stops holding. -->
+        <BookShelf shelf="reading:started" :title="shelfName('reading:started')" show-progress />
+        <BookShelf shelf="reading:paused" :title="shelfName('reading:paused')" collapsible />
+        <BookShelf shelf="reading:want_to_read" :title="shelfName('reading:want_to_read')" paginated />
       </div>
     </div>
     <GoToTopButton />

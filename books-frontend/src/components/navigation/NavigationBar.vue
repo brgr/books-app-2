@@ -11,17 +11,14 @@ import { isAuthenticated, logout } from "../../api/auth";
 const router = useRouter();
 const route = useRoute();
 const surface = computed(() => {
-  if (route.name === "books") {
+  if (route.name === "books" || route.name === "to-read") {
     return "to-read";
   }
   if (route.name === "finished") {
     return "finished";
   }
-  if (route.name === "custom-shelves" || route.name === "custom-shelf") {
+  if (route.name === "abandoned" || route.name === "custom-shelves" || route.name === "custom-shelf") {
     return "shelves";
-  }
-  if (route.name === "shelf") {
-    return route.params.shelf === "abandoned" ? "shelves" : route.params.shelf;
   }
   return null;
 });
@@ -59,7 +56,7 @@ function closeMenu() {
             label="To Read"
             :active="surface === 'to-read'"
             :scroll-to-top-on-click="route.name === 'books'"
-            :to="{ name: 'shelf', params: { shelf: 'to-read' } }"
+            :to="{ name: 'to-read' }"
           >
             <template #icon>
               <OpenBookIcon />

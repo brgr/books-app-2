@@ -108,7 +108,7 @@ async function createNewShelf() {
               class="shelf-link"
               :to="
                 shelf.ref === 'reading:abandoned'
-                  ? { name: 'shelf', params: { shelf: 'abandoned' } }
+                  ? { name: 'abandoned' }
                   : { name: 'custom-shelf', params: { id: shelf.ref.slice('custom:'.length) } }
               "
             >
