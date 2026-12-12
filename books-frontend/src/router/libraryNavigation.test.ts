@@ -8,6 +8,7 @@ function testRouter() {
     routes: [
       { path: "/", name: "books", component: {} },
       { path: "/shelves/:shelf", name: "shelf", component: {} },
+      { path: "/shelves/finished", name: "finished", component: {} },
       { path: "/shelves/custom/:id", name: "custom-shelf", component: {} },
       { path: "/books/:id", name: "book-detail", component: {} },
       { path: "/books/:id/edit", name: "book-edit", component: {} },

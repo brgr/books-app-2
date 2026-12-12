@@ -9,6 +9,7 @@ async function mountNavigation(path: string) {
     routes: [
       { path: "/", name: "books" },
       { path: "/shelves/:shelf", name: "shelf" },
+      { path: "/shelves/finished", name: "finished" },
       { path: "/shelves", name: "custom-shelves" },
       { path: "/shelves/custom/:id", name: "custom-shelf" },
       { path: "/books/add", name: "book-add" },

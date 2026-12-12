@@ -14,6 +14,9 @@ const surface = computed(() => {
   if (route.name === "books") {
     return "to-read";
   }
+  if (route.name === "finished") {
+    return "finished";
+  }
   if (route.name === "custom-shelves" || route.name === "custom-shelf") {
     return "shelves";
   }
@@ -63,11 +66,7 @@ function closeMenu() {
             </template>
           </LibraryNavLink>
 
-          <LibraryNavLink
-            label="Finished"
-            :active="surface === 'finished'"
-            :to="{ name: 'shelf', params: { shelf: 'finished' } }"
-          >
+          <LibraryNavLink label="Finished" :active="surface === 'finished'" :to="{ name: 'finished' }">
             <template #icon>
               <BooksIcon />
             </template>

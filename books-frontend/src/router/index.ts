@@ -9,6 +9,7 @@ import BookEditView from "../views/BookEditView.vue";
 import SettingsView from "../views/SettingsView.vue";
 import CustomShelvesView from "../views/CustomShelvesView.vue";
 import CustomShelfView from "../views/CustomShelfView.vue";
+import FinishedView from "../views/FinishedView.vue";
 import { createLibraryNavigation } from "./libraryNavigation";
 
 const libraryNavigation = createLibraryNavigation();
@@ -30,10 +31,16 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: "/shelves/:shelf(to-read|finished|abandoned)",
+      path: "/shelves/:shelf(to-read|abandoned)",
       name: "shelf",
       component: BooksView,
       props: true,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/shelves/finished",
+      name: "finished",
+      component: FinishedView,
       meta: { requiresAuth: true },
     },
     {

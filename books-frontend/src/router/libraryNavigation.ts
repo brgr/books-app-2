@@ -14,7 +14,12 @@ export function libraryPageKey(
   if (route.name === "books" || (route.name === "shelf" && route.params.shelf === "to-read")) {
     return "/shelves/to-read";
   }
-  if (route.name === "shelf" || route.name === "custom-shelf" || route.name === "custom-shelves") {
+  if (
+    route.name === "shelf" ||
+    route.name === "finished" ||
+    route.name === "custom-shelf" ||
+    route.name === "custom-shelves"
+  ) {
     return route.path;
   }
 

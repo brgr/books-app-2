@@ -12,10 +12,7 @@ const props = defineProps<{ shelf?: string }>();
 
 const searchQuery = ref("");
 // The shelf lives in the URL: /shelves/:shelf. Bare "/" is the shelf "to-read".
-const shelfFilter = computed<"to-read" | "finished" | "abandoned">(() => {
-  if (props.shelf === "finished") {
-    return "finished";
-  }
+const shelfFilter = computed<"to-read" | "abandoned">(() => {
   if (props.shelf === "abandoned") {
     return "abandoned";
   }
@@ -38,7 +35,6 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
 
       <div v-if="allShelvesEmpty" class="empty-state">
         <p v-if="searchQuery">No books match your search.</p>
-        <p v-else-if="shelfFilter === 'finished'">No finished books yet.</p>
         <p v-else>No books yet. Add your first book to get started!</p>
       </div>
 
@@ -50,13 +46,6 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
           <BookShelf shelf="reading:paused" :title="shelfName('reading:paused')" collapsible />
           <BookShelf shelf="reading:want_to_read" :title="shelfName('reading:want_to_read')" paginated />
         </template>
-        <BookShelf
-          v-else-if="shelfFilter === 'finished'"
-          shelf="reading:finished"
-          :title="shelfName('reading:finished')"
-          heading-type="page"
-          paginated
-        />
         <BookShelf
           v-else
           shelf="reading:abandoned"
