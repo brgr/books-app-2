@@ -3,7 +3,7 @@ import { isAuthenticated, checkAuthStatus } from "../api/auth";
 import { setupAuthInterceptor } from "../api/client";
 import LoginView from "../views/LoginView.vue";
 import BookAddView from "../views/BookAddView.vue";
-import BooksView from "../views/BooksView.vue";
+import ToReadView from "../views/ToReadView.vue";
 import BookDetailView from "../views/BookDetailView.vue";
 import BookEditView from "../views/BookEditView.vue";
 import SettingsView from "../views/SettingsView.vue";
@@ -28,13 +28,13 @@ const router = createRouter({
     {
       path: "/",
       name: "books",
-      component: BooksView,
+      component: ToReadView,
       meta: { requiresAuth: true },
     },
     {
       path: "/shelves/to-read",
       name: "to-read",
-      component: BooksView,
+      component: ToReadView,
       meta: { requiresAuth: true },
     },
     {
