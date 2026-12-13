@@ -1,27 +1,22 @@
-import { ref, watch, type Ref } from "vue";
+import { useLocalStorage } from "@vueuse/core";
+import type { Ref } from "vue";
 import type { ShelfRef } from "../../api/types";
 
 // TODO: At one point, we should move this in the backend, so that it persists across devices.
 
 export type ViewMode = "list" | "grid";
 
-const storageKey = (shelf: ShelfRef) => `shelfViewMode:${shelf}`;
-
-function readStored(shelf: ShelfRef): ViewMode | null {
-  const stored = localStorage.getItem(storageKey(shelf));
-  return stored === "list" || stored === "grid" ? stored : null;
-}
-
 /**
  * One shelf's list/grid mode, remembered across reloads. Each shelf keeps its own, so a page can
  * show "Reading now" as a list next to "Want to read" as a grid.
  */
 export function useShelfViewMode(shelf: ShelfRef, fallback: ViewMode = "list"): Ref<ViewMode> {
-  const viewMode = ref<ViewMode>(readStored(shelf) ?? fallback);
-
-  watch(viewMode, (mode) => {
-    localStorage.setItem(storageKey(shelf), mode);
+  return useLocalStorage<ViewMode>(`shelfViewMode:${shelf}`, fallback, {
+    serializer: {
+      read: (stored) => (stored === "list" || stored === "grid" ? stored : fallback),
+      write: (mode) => mode,
+    },
+    // Stores nothing until the user picks a mode, so a shelf without one follows `fallback` when it changes
+    writeDefaults: false,
   });
-
-  return viewMode;
 }
