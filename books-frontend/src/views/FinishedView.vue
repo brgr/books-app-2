@@ -2,7 +2,6 @@
 import { computed, ref } from "vue";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
 import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
-import NavigationBar from "../components/navigation/NavigationBar.vue";
 import GoToTopButton from "../components/ui/GoToTopButton.vue";
 import { provideLibraryPage } from "../composables/useLibraryPage";
 import { useShelves } from "../composables/useShelves";
@@ -16,8 +15,6 @@ const title = computed(() => shelves.value?.find((s) => s.ref === "reading:finis
 
 <template>
   <div class="finished-page">
-    <NavigationBar />
-
     <div class="container">
       <BooksSearchHeader v-model:search-query="searchQuery" />
 

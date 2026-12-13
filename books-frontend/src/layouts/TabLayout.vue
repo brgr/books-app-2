@@ -1,5 +1,10 @@
+<script setup lang="ts">
+import NavigationBar from "../components/navigation/NavigationBar.vue";
+</script>
+
 <template>
   <div class="tab-layout">
+    <NavigationBar />
     <RouterView />
   </div>
 </template>

@@ -5,7 +5,6 @@ import { useRouter } from "vue-router";
 import { createShelf } from "../api/books";
 import type { Shelf } from "../api/types";
 import PencilIcon from "../components/icons/PencilIcon.vue";
-import NavigationBar from "../components/navigation/NavigationBar.vue";
 import CustomShelfEditModal from "../components/shelf/CustomShelfEditModal.vue";
 import { useShelves } from "../composables/useShelves";
 import { queryKeys } from "../query/keys";
@@ -82,8 +81,6 @@ async function createNewShelf() {
 
 <template>
   <div class="shelves-page">
-    <NavigationBar />
-
     <main class="container">
       <div v-if="error" class="error">Failed to load shelves. Please try again.</div>
       <div v-else-if="!shelves" class="loading">Loading shelves...</div>

@@ -3,7 +3,6 @@ import { ref } from "vue";
 import type { ShelfRef } from "../api/types";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
 import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
-import NavigationBar from "../components/navigation/NavigationBar.vue";
 import GoToTopButton from "../components/ui/GoToTopButton.vue";
 import { provideLibraryPage } from "../composables/useLibraryPage";
 import { useShelves } from "../composables/useShelves";
@@ -18,8 +17,6 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
 
 <template>
   <div class="to-read-page">
-    <NavigationBar />
-
     <div class="container">
       <BooksSearchHeader v-model:search-query="searchQuery" />
 

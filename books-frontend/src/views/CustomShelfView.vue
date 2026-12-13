@@ -6,7 +6,6 @@ import { parseShelfRef, type Shelf, type ShelfRef } from "../api/types";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
 import CustomShelfEditModal from "../components/shelf/CustomShelfEditModal.vue";
 import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
-import NavigationBar from "../components/navigation/NavigationBar.vue";
 import GoToTopButton from "../components/ui/GoToTopButton.vue";
 import { provideLibraryPage } from "../composables/useLibraryPage";
 import { useShelves } from "../composables/useShelves";
@@ -51,8 +50,6 @@ async function leaveDeletedShelf() {
 
 <template>
   <div class="custom-shelf-page">
-    <NavigationBar />
-
     <div class="container">
       <BooksSearchHeader v-model:search-query="searchQuery" />
 
