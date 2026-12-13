@@ -11,7 +11,7 @@ export interface ShelfState {
 /** What a shelf search shares with every shelf inside it. */
 export interface ShelfSearchContext {
   /** The search text. Every shelf inside the search loads only books whose title or author contains this text. */
-  searchQuery: Ref<string>;
+  searchQuery: Readonly<Ref<string>>;
   registerShelf: (state: Ref<ShelfState>) => void;
 }
 
