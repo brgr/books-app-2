@@ -4,7 +4,7 @@ import NavigationBar from "../components/navigation/NavigationBar.vue";
 
 <template>
   <div class="tab-layout">
-    <NavigationBar />
+    <NavigationBar mobile-tab-bar />
     <RouterView />
   </div>
 </template>

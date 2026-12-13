@@ -8,6 +8,11 @@ import StackedBooksIcon from "../icons/StackedBooksIcon.vue";
 import { useRoute, useRouter } from "vue-router";
 import { isAuthenticated, logout } from "../../api/auth";
 
+defineProps<{
+  /** Whether the tabs float as a bar at the bottom of the screen on phones. Without it they show on desktop only. */
+  mobileTabBar?: boolean;
+}>();
+
 const router = useRouter();
 const route = useRoute();
 const activeTab = computed(() => {
@@ -22,7 +27,6 @@ const activeTab = computed(() => {
   }
   return null;
 });
-const isLibraryPage = computed(() => Boolean(activeTab.value));
 const showMenu = ref(isAuthenticated());
 const isMenuOpen = ref(false);
 
@@ -51,7 +55,7 @@ function closeMenu() {
           BOOKS
         </router-link>
 
-        <nav class="library-nav" :class="{ 'hide-on-mobile': !isLibraryPage }" aria-label="Library">
+        <nav class="library-nav" :class="{ 'hide-on-mobile': !mobileTabBar }" aria-label="Library">
           <LibraryNavLink label="To Read" :active="activeTab === 'to-read'" :to="{ name: 'to-read' }">
             <template #icon>
               <OpenBookIcon />
