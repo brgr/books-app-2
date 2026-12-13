@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { nextTick, onMounted, ref, watch } from "vue";
 import type { MenuAnchor } from "../../../composables/useContextMenu";
 import { swallowNextClick } from "../../../utils/click";
 
@@ -78,14 +79,9 @@ watch(
   () => void nextTick(place),
 );
 
-onMounted(() => {
-  nextTick(place);
-  document.addEventListener("keydown", onKey);
-});
+onMounted(() => nextTick(place));
 
-onBeforeUnmount(() => {
-  document.removeEventListener("keydown", onKey);
-});
+useEventListener(document, "keydown", onKey);
 </script>
 
 <template>
