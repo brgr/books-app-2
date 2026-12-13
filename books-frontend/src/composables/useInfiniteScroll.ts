@@ -1,4 +1,5 @@
-import { watch, nextTick, onMounted, onBeforeUnmount, type Ref } from "vue";
+import { useIntersectionObserver } from "@vueuse/core";
+import type { Ref } from "vue";
 import { pageScroller } from "../utils/pageScroller";
 
 /**
@@ -13,46 +14,24 @@ export function useInfiniteScroll(
   onIntersect: () => void,
   rootMargin = "400px 0px",
 ) {
-  let observer: IntersectionObserver | null = null;
-
-  function setup() {
-    if (observer || !sentinelEl.value) {
-      return;
-    }
-
-    observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            onIntersect();
-          }
+  const { pause, resume } = useIntersectionObserver(
+    sentinelEl,
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          onIntersect();
         }
-      },
-      // The page scroller as root, so `rootMargin` reaches past the part of the page on screen
-      { root: pageScroller(), rootMargin },
-    );
+      }
+    },
+    // The page scroller as root, so `rootMargin` reaches past the part of the page on screen
+    { root: pageScroller, rootMargin },
+  );
 
-    observer.observe(sentinelEl.value);
-  }
-
+  // A new observer reports whether the sentinel is in view right now
   function reobserve() {
-    if (observer && sentinelEl.value) {
-      observer.unobserve(sentinelEl.value);
-      observer.observe(sentinelEl.value);
-    }
+    pause();
+    resume();
   }
-
-  watch(sentinelEl, () => {
-    observer?.disconnect();
-    observer = null;
-    void nextTick(setup);
-  });
-
-  onMounted(() => void nextTick(setup));
-  onBeforeUnmount(() => {
-    observer?.disconnect();
-    observer = null;
-  });
 
   return { reobserve };
 }
