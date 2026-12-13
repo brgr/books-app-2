@@ -15,7 +15,7 @@ const { allShelvesEmpty } = provideShelfSearch({ searchQuery });
   <div class="search-header">
     <div class="search-bar">
       <SearchIcon class="search-icon" width="18" height="18" />
-      <input v-model="searchQuery" type="text" placeholder="Search for words or #tags" class="search-input" />
+      <input v-model="searchQuery" type="text" placeholder="Search by title or author" class="search-input" />
     </div>
   </div>
   <slot :search-query="searchQuery" :all-shelves-empty="allShelvesEmpty" />
