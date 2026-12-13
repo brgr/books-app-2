@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { refDebounced } from "@vueuse/core";
 import { ref } from "vue";
 import SearchIcon from "../icons/SearchIcon.vue";
 import { provideShelfSearch } from "../../composables/shelf/useShelfSearch";
-import { useDebouncedRef } from "../../composables/useDebouncedRef";
 
 defineSlots<{
   default(props: { searchQuery: string; allShelvesEmpty: boolean }): unknown;
@@ -11,7 +11,7 @@ defineSlots<{
 /** What the search box holds right now. */
 const typedText = ref("");
 /** The text the shelves search for: `typedText` once typing pauses for 250 ms. Each change loads new results. */
-const searchQuery = useDebouncedRef(typedText, 250);
+const searchQuery = refDebounced(typedText, 250);
 
 const { allShelvesEmpty } = provideShelfSearch({ searchQuery });
 </script>
