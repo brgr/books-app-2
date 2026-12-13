@@ -180,9 +180,7 @@ async function createNewShelf() {
 
 <style scoped>
 .shelves-page {
-  min-height: 100svh;
-  padding-bottom: 112px;
-  background: var(--color-bg);
+  padding-bottom: var(--spacing-xl);
 }
 .shelves-header {
   display: flex;
@@ -323,10 +321,5 @@ async function createNewShelf() {
 .error {
   padding: var(--spacing-xl);
   text-align: center;
-}
-@media (min-width: 769px) {
-  .shelves-page {
-    padding-bottom: var(--spacing-xl);
-  }
 }
 </style>

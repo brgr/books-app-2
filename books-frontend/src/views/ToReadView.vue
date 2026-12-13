@@ -42,10 +42,7 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
 
 <style scoped>
 .to-read-page {
-  min-height: 100svh;
-  padding-bottom: 112px;
-  box-sizing: border-box;
-  background-color: var(--color-bg);
+  padding-bottom: var(--spacing-xl);
 }
 
 .empty-state {
@@ -60,12 +57,5 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
 
 .shelves > * + * {
   margin-top: var(--spacing-lg);
-}
-
-/* Desktop: library navigation uses inline tabs, not a fixed bar: drop the reserved space. */
-@media (min-width: 769px) {
-  .to-read-page {
-    padding-bottom: var(--spacing-xl);
-  }
 }
 </style>

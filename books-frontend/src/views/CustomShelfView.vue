@@ -90,9 +90,7 @@ async function leaveDeletedShelf() {
 
 <style scoped>
 .custom-shelf-page {
-  min-height: 100svh;
-  padding-bottom: 112px;
-  background: var(--color-bg);
+  padding-bottom: var(--spacing-xl);
 }
 .custom-shelf {
   margin-top: var(--spacing-lg);
@@ -109,10 +107,5 @@ async function leaveDeletedShelf() {
   gap: var(--spacing-md);
   padding: var(--spacing-xl);
   color: var(--color-danger);
-}
-@media (min-width: 769px) {
-  .custom-shelf-page {
-    padding-bottom: var(--spacing-xl);
-  }
 }
 </style>

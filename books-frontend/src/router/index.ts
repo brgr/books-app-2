@@ -9,6 +9,7 @@ import BookEditView from "../views/BookEditView.vue";
 import SettingsView from "../views/SettingsView.vue";
 import CustomShelvesView from "../views/CustomShelvesView.vue";
 import CustomShelfView from "../views/CustomShelfView.vue";
+import TabLayout from "../layouts/TabLayout.vue";
 import FinishedView from "../views/FinishedView.vue";
 import AbandonedView from "../views/AbandonedView.vue";
 import { createLibraryNavigation } from "./libraryNavigation";
@@ -26,36 +27,42 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
     {
-      path: "/shelves/to-read",
-      alias: "/",
-      name: "to-read",
-      component: ToReadView,
-      meta: { requiresAuth: true },
-    },
-    {
-      path: "/shelves/finished",
-      name: "finished",
-      component: FinishedView,
-      meta: { requiresAuth: true },
-    },
-    {
-      path: "/shelves/abandoned",
-      name: "abandoned",
-      component: AbandonedView,
-      meta: { requiresAuth: true },
-    },
-    {
-      path: "/shelves",
-      name: "custom-shelves",
-      component: CustomShelvesView,
-      meta: { requiresAuth: true },
-    },
-    {
-      path: "/shelves/custom/:id(\\d+)",
-      name: "custom-shelf",
-      component: CustomShelfView,
-      props: true,
-      meta: { requiresAuth: true },
+      path: "/",
+      component: TabLayout,
+      children: [
+        {
+          path: "/shelves/to-read",
+          alias: "/",
+          name: "to-read",
+          component: ToReadView,
+          meta: { requiresAuth: true },
+        },
+        {
+          path: "/shelves/finished",
+          name: "finished",
+          component: FinishedView,
+          meta: { requiresAuth: true },
+        },
+        {
+          path: "/shelves/abandoned",
+          name: "abandoned",
+          component: AbandonedView,
+          meta: { requiresAuth: true },
+        },
+        {
+          path: "/shelves",
+          name: "custom-shelves",
+          component: CustomShelvesView,
+          meta: { requiresAuth: true },
+        },
+        {
+          path: "/shelves/custom/:id(\\d+)",
+          name: "custom-shelf",
+          component: CustomShelfView,
+          props: true,
+          meta: { requiresAuth: true },
+        },
+      ],
     },
     {
       path: "/books/add",

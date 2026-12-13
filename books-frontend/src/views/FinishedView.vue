@@ -34,10 +34,7 @@ const title = computed(() => shelves.value?.find((s) => s.ref === "reading:finis
 
 <style scoped>
 .finished-page {
-  min-height: 100svh;
-  padding-bottom: 112px;
-  box-sizing: border-box;
-  background-color: var(--color-bg);
+  padding-bottom: var(--spacing-xl);
 }
 
 .empty-state {
@@ -48,12 +45,5 @@ const title = computed(() => shelves.value?.find((s) => s.ref === "reading:finis
 
 .finished-shelf {
   margin-top: var(--spacing-lg);
-}
-
-/* Desktop: library navigation uses inline tabs, not a fixed bar: drop the reserved space. */
-@media (min-width: 769px) {
-  .finished-page {
-    padding-bottom: var(--spacing-xl);
-  }
 }
 </style>
