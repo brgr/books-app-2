@@ -1,15 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import type { ShelfRef } from "../api/types";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
-import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
+import ShelfSearch from "../components/shelf/ShelfSearch.vue";
 import GoToTopButton from "../components/ui/GoToTopButton.vue";
-import { provideLibraryPage } from "../composables/useLibraryPage";
 import { useShelves } from "../composables/useShelves";
-
-const searchQuery = ref("");
-
-const { allShelvesEmpty } = provideLibraryPage({ searchQuery });
 
 const { data: shelves } = useShelves();
 const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shelf)?.display_name ?? null;
@@ -18,20 +12,20 @@ const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shel
 <template>
   <div class="to-read-page">
     <div class="container">
-      <BooksSearchHeader v-model:search-query="searchQuery" />
+      <ShelfSearch v-slot="{ searchQuery, allShelvesEmpty }">
+        <div v-if="allShelvesEmpty" class="empty-state">
+          <p v-if="searchQuery">No books match your search.</p>
+          <p v-else>No books yet. Add your first book to get started!</p>
+        </div>
 
-      <div v-if="allShelvesEmpty" class="empty-state">
-        <p v-if="searchQuery">No books match your search.</p>
-        <p v-else>No books yet. Add your first book to get started!</p>
-      </div>
-
-      <div class="shelves">
-        <!-- Books in progress load as a single page of up to 100: more than a user realistically
-             reads at once. Worth revisiting if that ever stops holding. -->
-        <BookShelf shelf="reading:started" :title="shelfName('reading:started')" show-progress />
-        <BookShelf shelf="reading:paused" :title="shelfName('reading:paused')" collapsible />
-        <BookShelf shelf="reading:want_to_read" :title="shelfName('reading:want_to_read')" paginated />
-      </div>
+        <div class="shelves">
+          <!-- Books in progress load as a single page of up to 100: more than a user realistically
+               reads at once. Worth revisiting if that ever stops holding. -->
+          <BookShelf shelf="reading:started" :title="shelfName('reading:started')" show-progress />
+          <BookShelf shelf="reading:paused" :title="shelfName('reading:paused')" collapsible />
+          <BookShelf shelf="reading:want_to_read" :title="shelfName('reading:want_to_read')" paginated />
+        </div>
+      </ShelfSearch>
     </div>
     <GoToTopButton />
   </div>
