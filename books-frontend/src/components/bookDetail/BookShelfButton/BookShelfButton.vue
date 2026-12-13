@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { computed, ref } from "vue";
 import { type ReadingDateValue, ReadingShelf } from "../../../api/types";
 import { useChangeBookShelf } from "../../../composables/bookDetail/useChangeBookShelf";
 import ReadingDateMenu from "./ReadingDateMenu.vue";
@@ -92,15 +93,8 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => {
-  document.addEventListener("pointerdown", onDocPointer);
-  document.addEventListener("keydown", onKey);
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener("pointerdown", onDocPointer);
-  document.removeEventListener("keydown", onKey);
-});
+useEventListener(document, "pointerdown", onDocPointer);
+useEventListener(document, "keydown", onKey);
 </script>
 
 <template>
