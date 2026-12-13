@@ -1,5 +1,5 @@
-import { useEventListener } from "@vueuse/core";
-import { onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
+import { useEventListener, useResizeObserver } from "@vueuse/core";
+import { shallowRef, watch, type Ref } from "vue";
 import { pageScroller } from "../../utils/pageScroller";
 import { rowsNear, type GridLayout } from "./gridLayout";
 
@@ -37,16 +37,7 @@ export function useRowsNearScreen(gridEl: Ref<HTMLElement | null>, layout: Ref<G
   useEventListener(window, "resize", update);
 
   // Content above the grid that grows or shrinks moves the grid without a scroll, e.g. a shelf above that collapses
-  const pageContentObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-  watch(gridEl, (grid) => {
-    pageContentObserver?.disconnect();
-    const pageContent = grid?.closest(".page-scroller")?.firstElementChild;
-    if (pageContent) {
-      pageContentObserver?.observe(pageContent);
-    }
-  });
-
-  onBeforeUnmount(() => pageContentObserver?.disconnect());
+  useResizeObserver(() => gridEl.value?.closest<HTMLElement>(".page-scroller > *"), update);
 
   // After rendering, so the grid is in its place on the page
   watch([gridEl, layout], update, { flush: "post" });
