@@ -14,15 +14,31 @@ engine = create_engine(
 )
 
 
-# SQLite disables foreign key enforcement by default, so `ondelete="CASCADE"`
-# on the models is silently ignored. Turn it on for every new connection.
+def _casefold(value: str | None) -> str | None:
+    """Python's ``str.casefold`` as an SQL function, for comparing text regardless of case.
+
+    Casefolding is a stronger form of lowercasing meant for such comparisons: it also
+    turns "ß" into "ss", and "Straße" and "STRASSE" both become "strasse". SQLite's own
+    ``lower()`` only lowercases A to Z and leaves "Über" unchanged.
+    """
+    # SQL NULL, such as a missing author, arrives as None
+    return value.casefold() if value is not None else None
+
+
+def configure_sqlite_connection(dbapi_connection) -> None:
+    """Set up a new SQLite connection: foreign key enforcement and a casefold function."""
+    cursor = dbapi_connection.cursor()
+    # SQLite ignores foreign keys, and with them ondelete="CASCADE", unless this is on
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+    dbapi_connection.create_function("casefold", 1, _casefold, deterministic=True)
+
+
 if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
 
     @event.listens_for(engine, "connect")
-    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
+    def _configure_sqlite_connection(dbapi_connection, _connection_record):
+        configure_sqlite_connection(dbapi_connection)
 
 
 # Create SessionLocal class

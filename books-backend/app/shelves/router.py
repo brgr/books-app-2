@@ -104,16 +104,21 @@ def list_books_in_shelf(
     service: ShelfServiceDep,
     page: int = 1,
     page_size: int = 20,
+    q: str = "",
 ):
     """Return one page of a shelf's books.
 
     ``shelf_ref`` names a shelf as ``reading:<ReadingShelf value>`` or ``custom:<id>``.
+    ``q`` narrows the page and ``total`` to books whose title or author
+    contains ``q``, ignoring case.
     """
     page = max(page, 1)
     if page_size < 1 or page_size > 100:
         page_size = 20
 
-    books, total = service.list_books(service.resolve(shelf_ref), page, page_size)
+    books, total = service.list_books(
+        service.resolve(shelf_ref), page, page_size, q.strip()
+    )
 
     pages = (total + page_size - 1) // page_size
 

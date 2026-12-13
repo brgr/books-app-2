@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 from alembic import command
 from app.auth.security import create_user
 from app.config import settings
-from app.database import get_db
+from app.database import configure_sqlite_connection, get_db
 from app.models import Base
 from main import app
 
@@ -23,10 +23,8 @@ engine = create_engine(
 
 
 @event.listens_for(engine, "connect")
-def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+def _configure_sqlite_connection(dbapi_connection, _connection_record):
+    configure_sqlite_connection(dbapi_connection)
 
 
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

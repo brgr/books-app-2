@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from sqlalchemy import and_, func, or_
+from sqlalchemy import String, and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -214,14 +214,33 @@ class ShelfService:
         self.db.commit()
 
     def list_books(
-        self, shelf: Shelf, page: int, page_size: int
+        self, shelf: Shelf, page: int, page_size: int, search: str = ""
     ) -> tuple[list[BookResponse], int]:
+        """Return one page of the shelf's books in shelf order, and the total number of books.
+
+        A ``search`` narrows both the page and the total to books whose title or author
+        contains the search text, ignoring upper and lower case.
+        """
         query = (
             self.db.query(Book)
             .join(ShelfPlacement, ShelfPlacement.book_id == Book.id)
             .filter(ShelfPlacement.shelf_id == shelf.id)
             .order_by(ShelfPlacement.sort_order.asc(), ShelfPlacement.id.asc())
         )
+        if search:
+            # In LIKE, % matches any text and _ any one character. autoescape makes them
+            # match only themselves: "100%" finds "100% Fun", not "100 Days"
+            needle = search.casefold()
+            query = query.filter(
+                or_(
+                    func.casefold(Book.title, type_=String).contains(
+                        needle, autoescape=True
+                    ),
+                    func.casefold(Book.author, type_=String).contains(
+                        needle, autoescape=True
+                    ),
+                )
+            )
         total = query.count()
 
         books = build_book_responses(

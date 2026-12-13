@@ -319,3 +319,35 @@ def test_create_book_adds_to_top_of_want_to_read_shelf(
     assert want_to_read_response.status_code == status.HTTP_200_OK
     ordered_ids = [item["id"] for item in want_to_read_response.json()["items"]]
     assert ordered_ids == [book_id, existing_ids[0], existing_ids[2], existing_ids[1]]
+
+
+def test_shelf_books_search_matches_title_or_author_ignoring_case(
+    client, auth_headers, sample_book_data
+):
+    def create_book(title, author):
+        payload = {**sample_book_data, "title": title, "author": author}
+        response = client.post("/api/books", json=payload, headers=auth_headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        return response.json()["id"]
+
+    def search(q):
+        response = client.get(
+            "/api/shelves/reading:want_to_read/books",
+            params={"q": q},
+            headers=auth_headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+        body = response.json()
+        assert body["total"] == len(body["items"])
+        return [item["id"] for item in body["items"]]
+
+    # New books go to the top of the shelf, so the shelf order is the reverse of this
+    strasse_id = create_book("Die Straße", "Anna Muster")
+    ueber_id = create_book("Something", "Jürgen Über")
+    percent_id = create_book("100% Fun", None)
+    create_book("Unrelated", "Nobody")
+
+    assert search("STRASSE") == [strasse_id]
+    assert search("über") == [ueber_id]
+    assert search("%") == [percent_id]
+    assert search("s") == [ueber_id, strasse_id]
