@@ -21,6 +21,7 @@ describe("useShelfReorder", () => {
       hasMore: ref(true),
       shelf: "reading:started",
       isReorderBlocked: ref(false),
+      isFiltered: ref(false),
       refresh,
     });
 

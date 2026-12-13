@@ -11,6 +11,11 @@ export interface ShelfReorderOptions {
   shelf: ShelfRef;
   /** Whether the shelf's state rules out moving books right now. */
   isReorderBlocked: Ref<boolean>;
+  /**
+   * Whether the shown books leave out some of the shelf's books, as search results do. Two books shown side by side
+   * may then have others between them on the shelf, so a book can only be moved to the top or bottom.
+   */
+  isFiltered: Ref<boolean>;
   /** Reconcile loaded pages with the server's order. */
   refresh: () => Promise<void>;
 }
@@ -19,7 +24,7 @@ export interface ShelfReorderOptions {
  * Moves books on a shelf and saves each move, then reloads the shelf to match the server.
  */
 export function useShelfReorder(options: ShelfReorderOptions) {
-  const { loadedBooks, hasMore, shelf, isReorderBlocked, refresh } = options;
+  const { loadedBooks, hasMore, shelf, isReorderBlocked, isFiltered, refresh } = options;
 
   /**
    * The shelf's books as shown: a copy of `loadedBooks` that a move changes right away, before it is saved. Dropping a
@@ -41,8 +46,14 @@ export function useShelfReorder(options: ShelfReorderOptions) {
     { immediate: true },
   );
 
-  /** Whether a book may be moved right now: not while reordering is blocked or an earlier move is still being saved. */
-  const canReorder = computed(() => !isReorderBlocked.value && !isSaving.value);
+  /**
+   * Whether a book may be moved to the top or bottom right now: not while reordering is blocked or an earlier move is
+   * still being saved.
+   */
+  const canMoveToEdge = computed(() => !isReorderBlocked.value && !isSaving.value);
+
+  /** Whether a book may be moved between two others right now: as `canMoveToEdge`, and not while the books are filtered. */
+  const canReorder = computed(() => canMoveToEdge.value && !isFiltered.value);
 
   /**
    * Saves a move to the server, then reloads the shelf in the server's order.
@@ -101,7 +112,7 @@ export function useShelfReorder(options: ShelfReorderOptions) {
 
   /** Moves a book to the top or bottom of the shelf. */
   async function moveBookToEdge(bookId: number, edge: "top" | "bottom") {
-    if (!canReorder.value) {
+    if (!canMoveToEdge.value) {
       return;
     }
 
@@ -126,5 +137,5 @@ export function useShelfReorder(options: ShelfReorderOptions) {
     await persist({ moved_book_id: bookId, edge }, previousBooks);
   }
 
-  return { books, isSaving, canReorder, moveBook, moveBookToEdge };
+  return { books, isSaving, canReorder, canMoveToEdge, moveBook, moveBookToEdge };
 }

@@ -82,21 +82,32 @@ export function useShelfBooks(options: ShelfBooksOptions) {
 
   /**
    * Whether moving books is blocked right now, while:
-   * - the shelf shows search results,
    * - the shelf still shows an earlier search's results while the current one loads, or
    * - the shelf shows an error.
    */
-  const isReorderBlocked = computed(() => search.value !== "" || isPlaceholderData.value || loadError.value !== null);
+  const isReorderBlocked = computed(() => isPlaceholderData.value || loadError.value !== null);
 
-  const { books, isSaving, canReorder, moveBook, moveBookToEdge } = useShelfReorder({
+  const { books, isSaving, canReorder, canMoveToEdge, moveBook, moveBookToEdge } = useShelfReorder({
     loadedBooks: items,
     hasMore,
     shelf: options.shelf,
     isReorderBlocked,
+    isFiltered: computed(() => search.value !== ""),
     refresh,
   });
 
   registerShelf(computed(() => ({ loaded: loaded.value, count: items.value.length })));
 
-  return { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBook, moveBookToEdge };
+  return {
+    books,
+    error,
+    hasMore,
+    isLoadingMore,
+    loadMore,
+    isSaving,
+    canReorder,
+    canMoveToEdge,
+    moveBook,
+    moveBookToEdge,
+  };
 }

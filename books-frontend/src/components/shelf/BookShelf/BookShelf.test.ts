@@ -645,7 +645,7 @@ describe("BookShelf", () => {
     },
   );
 
-  it("loads the books matching a search, shows the earlier books until they arrive, and keeps them from being moved", async () => {
+  it("loads the books matching a search, and shows the earlier books until they arrive", async () => {
     const searchQuery = ref("");
     const wrapper = mountShelf({}, searchQuery);
     await flush();
@@ -662,12 +662,36 @@ describe("BookShelf", () => {
     finishSearch(page([books[1]!]));
     await flush();
     expect(shownCardIds()).toEqual([2]);
+  });
 
-    wrapper.findComponent(BookCard).vm.$emit("menu", { bookId: 2, x: 10, y: 20 });
+  it("moves a book among search results to the bottom, and reloads the results", async () => {
+    const searchQuery = ref("e");
+    const wrapper = mountShelf({ defaultViewMode: "grid" }, searchQuery);
+    await flush();
+
+    getShelfBooks.mockResolvedValueOnce(page([books[1]!, books[0]!]));
+    wrapper.findComponent(BookCoverTile).vm.$emit("menu", { bookId: 1, x: 10, y: 20 });
     await nextTick();
-    wrapper.findComponent(BookContextMenu).vm.$emit("move", "top");
+    wrapper.findComponent(BookContextMenu).vm.$emit("move", "bottom");
+    await flush();
+
+    expect(reorderShelfItem).toHaveBeenCalledWith("reading:started", { moved_book_id: 1, edge: "bottom" });
+    expect(getShelfBooks).toHaveBeenLastCalledWith("reading:started", 1, 100, "e");
+    expect(shownIds(wrapper)).toEqual([2, 1]);
+  });
+
+  it("keeps search results from being dragged", async () => {
+    const wrapper = mountShelf({ defaultViewMode: "grid" }, ref("e"));
+    await flush();
+
+    // Tries to drag the second book into the first cell, as in the tests above
+    const cover = wrapper.findAll(".grid-cover-link")[1]!.element;
+    touch("touchstart", cover, 30, 0);
+    await waitUntilHeld();
+    touch("touchmove", cover, 0, 0);
     await nextTick();
-    expect(reorderShelfItem).not.toHaveBeenCalled();
+
+    expect(shownIds(wrapper)).toEqual([1, 2]);
   });
 
   it("restores the original order when saving fails even if refreshing also fails", async () => {

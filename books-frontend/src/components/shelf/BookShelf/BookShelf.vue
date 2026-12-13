@@ -75,8 +75,18 @@ watch(isCollapsed, (collapsed) => {
   }
 });
 
-const { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBook, moveBookToEdge } =
-  useShelfBooks(props);
+const {
+  books,
+  error,
+  hasMore,
+  isLoadingMore,
+  loadMore,
+  isSaving,
+  canReorder,
+  canMoveToEdge,
+  moveBook,
+  moveBookToEdge,
+} = useShelfBooks(props);
 
 const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
 
@@ -225,7 +235,7 @@ async function handleContextRemove() {
           :y="contextMenu.y"
           :anchor="contextMenu.anchor"
           :can-remove-from-shelf="canRemoveFromShelf"
-          :can-reorder="canReorder"
+          :can-move-to-edge="canMoveToEdge"
           @view="handleContextView"
           @move="handleContextMove"
           @remove-from-shelf="handleContextRemove"

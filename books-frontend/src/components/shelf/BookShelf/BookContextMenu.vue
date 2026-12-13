@@ -13,7 +13,7 @@ const props = defineProps<{
    */
   anchor?: MenuAnchor | null;
   canRemoveFromShelf?: boolean;
-  canReorder?: boolean;
+  canMoveToEdge?: boolean;
 }>();
 
 type MoveEdge = "top" | "bottom";
@@ -117,10 +117,16 @@ onBeforeUnmount(() => {
         :style="{ top: pos.top + 'px', left: pos.left + 'px' }"
       >
         <button type="button" class="ctx-item" role="menuitem" @click="emit('view')">View Book</button>
-        <button type="button" class="ctx-item" role="menuitem" :disabled="!canReorder" @click="emit('move', 'top')">
+        <button type="button" class="ctx-item" role="menuitem" :disabled="!canMoveToEdge" @click="emit('move', 'top')">
           Move to Top
         </button>
-        <button type="button" class="ctx-item" role="menuitem" :disabled="!canReorder" @click="emit('move', 'bottom')">
+        <button
+          type="button"
+          class="ctx-item"
+          role="menuitem"
+          :disabled="!canMoveToEdge"
+          @click="emit('move', 'bottom')"
+        >
           Move to Bottom
         </button>
         <button
