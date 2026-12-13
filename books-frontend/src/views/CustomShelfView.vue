@@ -5,15 +5,13 @@ import { useRouter } from "vue-router";
 import { parseShelfRef, type Shelf, type ShelfRef } from "../api/types";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
 import CustomShelfEditModal from "../components/shelf/CustomShelfEditModal.vue";
-import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
+import ShelfSearch from "../components/shelf/ShelfSearch.vue";
 import GoToTopButton from "../components/ui/GoToTopButton.vue";
-import { provideLibraryPage } from "../composables/useLibraryPage";
 import { useShelves } from "../composables/useShelves";
 import { queryKeys } from "../query/keys";
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const searchQuery = ref("");
 const shelfRef = computed<ShelfRef>(() => {
   const id = props.id;
   if (typeof id !== "string") {
@@ -26,7 +24,6 @@ const shelfRef = computed<ShelfRef>(() => {
 const queryClient = useQueryClient();
 const { data: shelves, error: shelvesError, refetch } = useShelves();
 const shelf = computed(() => (shelves.value ?? []).find((item) => item.ref === shelfRef.value));
-const { allShelvesEmpty } = provideLibraryPage({ searchQuery });
 const showEditShelf = ref(false);
 
 function openEditShelf() {
@@ -51,27 +48,27 @@ async function leaveDeletedShelf() {
 <template>
   <div class="custom-shelf-page">
     <div class="container">
-      <BooksSearchHeader v-model:search-query="searchQuery" />
-
-      <div v-if="shelvesError" class="error-state">
-        Failed to load this shelf. Please try again.
-        <button type="button" class="btn-small" @click="() => refetch()">Retry</button>
-      </div>
-      <div v-else-if="!shelves" class="loading">Loading shelf...</div>
-      <div v-else-if="!shelf" class="empty-state">This shelf no longer exists.</div>
-      <template v-else>
-        <BookShelf
-          class="custom-shelf"
-          :shelf="shelfRef"
-          :title="shelf.display_name"
-          heading-type="page"
-          paginated
-          can-remove-from-shelf
-          can-edit
-          @edit="openEditShelf"
-        />
-        <p v-if="allShelvesEmpty" class="empty-state">No books on this shelf yet.</p>
-      </template>
+      <ShelfSearch v-slot="{ allShelvesEmpty }">
+        <div v-if="shelvesError" class="error-state">
+          Failed to load this shelf. Please try again.
+          <button type="button" class="btn-small" @click="() => refetch()">Retry</button>
+        </div>
+        <div v-else-if="!shelves" class="loading">Loading shelf...</div>
+        <div v-else-if="!shelf" class="empty-state">This shelf no longer exists.</div>
+        <template v-else>
+          <BookShelf
+            class="custom-shelf"
+            :shelf="shelfRef"
+            :title="shelf.display_name"
+            heading-type="page"
+            paginated
+            can-remove-from-shelf
+            can-edit
+            @edit="openEditShelf"
+          />
+          <p v-if="allShelvesEmpty" class="empty-state">No books on this shelf yet.</p>
+        </template>
+      </ShelfSearch>
     </div>
 
     <GoToTopButton />
