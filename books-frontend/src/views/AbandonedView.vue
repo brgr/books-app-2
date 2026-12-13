@@ -1,13 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
-import BooksSearchHeader from "../components/shelf/BooksSearchHeader.vue";
+import ShelfSearch from "../components/shelf/ShelfSearch.vue";
 import GoToTopButton from "../components/ui/GoToTopButton.vue";
-import { provideLibraryPage } from "../composables/useLibraryPage";
 import { useShelves } from "../composables/useShelves";
-
-const searchQuery = ref("");
-const { allShelvesEmpty } = provideLibraryPage({ searchQuery });
 
 const { data: shelves } = useShelves();
 const title = computed(() => shelves.value?.find((s) => s.ref === "reading:abandoned")?.display_name ?? null);
@@ -16,14 +12,14 @@ const title = computed(() => shelves.value?.find((s) => s.ref === "reading:aband
 <template>
   <div class="abandoned-page">
     <div class="container">
-      <BooksSearchHeader v-model:search-query="searchQuery" />
+      <ShelfSearch v-slot="{ searchQuery, allShelvesEmpty }">
+        <div v-if="allShelvesEmpty" class="empty-state">
+          <p v-if="searchQuery">No books match your search.</p>
+          <p v-else>No abandoned books yet.</p>
+        </div>
 
-      <div v-if="allShelvesEmpty" class="empty-state">
-        <p v-if="searchQuery">No books match your search.</p>
-        <p v-else>No abandoned books yet.</p>
-      </div>
-
-      <BookShelf class="abandoned-shelf" shelf="reading:abandoned" :title heading-type="page" paginated />
+        <BookShelf class="abandoned-shelf" shelf="reading:abandoned" :title heading-type="page" paginated />
+      </ShelfSearch>
     </div>
     <GoToTopButton />
   </div>
