@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
-import ShelfSearch from "../components/shelf/ShelfSearch.vue";
-import GoToTopButton from "../components/ui/GoToTopButton.vue";
-import { useShelves } from "../composables/useShelves";
+import BookShelf from "../../components/shelf/BookShelf/BookShelf.vue";
+import ShelfSearch from "../../components/shelf/ShelfSearch.vue";
+import GoToTopButton from "../../components/ui/GoToTopButton.vue";
+import { useShelves } from "../../composables/useShelves";
 
 const { data: shelves } = useShelves();
 const title = computed(() => shelves.value?.find((s) => s.ref === "reading:finished")?.display_name ?? null);

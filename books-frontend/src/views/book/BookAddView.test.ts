@@ -3,18 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import BookAddView from "./BookAddView.vue";
-import { createBook, searchGoogleBooks } from "../api/books";
-import { uploadBookCover } from "../api/covers";
-import CoverEditField from "../components/bookForm/cover/CoverEditField.vue";
-import { getPendingCover, stagePendingCover } from "../components/bookForm/cover/pendingCoverUploads";
-import { invalidateAfter } from "../query/invalidate";
+import { createBook, searchGoogleBooks } from "../../api/books";
+import { uploadBookCover } from "../../api/covers";
+import CoverEditField from "../../components/bookForm/cover/CoverEditField.vue";
+import { getPendingCover, stagePendingCover } from "../../components/bookForm/cover/pendingCoverUploads";
+import { invalidateAfter } from "../../query/invalidate";
 
-vi.mock("../api/books", () => ({ createBook: vi.fn(), searchGoogleBooks: vi.fn() }));
-vi.mock("../api/covers", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/covers")>()),
+vi.mock("../../api/books", () => ({ createBook: vi.fn(), searchGoogleBooks: vi.fn() }));
+vi.mock("../../api/covers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../api/covers")>()),
   uploadBookCover: vi.fn(),
 }));
-vi.mock("../query/invalidate", () => ({ invalidateAfter: { bookAdded: vi.fn(), bookUpdated: vi.fn() } }));
+vi.mock("../../query/invalidate", () => ({ invalidateAfter: { bookAdded: vi.fn(), bookUpdated: vi.fn() } }));
 
 async function mountAddView() {
   const router = createRouter({

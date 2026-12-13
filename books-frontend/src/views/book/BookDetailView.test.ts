@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { VueQueryPlugin } from "@tanstack/vue-query";
 import BookDetailView from "./BookDetailView.vue";
-import BookReadingCard from "../components/bookDetail/BookReadingCard/BookReadingCard.vue";
-import { clearRating, getBook, getBookEvents, setRating } from "../api/books";
-import { type Book, BookEventType, ReadingShelf } from "../api/types";
-import { queryClient } from "../query/client";
-import { queryKeys } from "../query/keys";
+import BookReadingCard from "../../components/bookDetail/BookReadingCard/BookReadingCard.vue";
+import { clearRating, getBook, getBookEvents, setRating } from "../../api/books";
+import { type Book, BookEventType, ReadingShelf } from "../../api/types";
+import { queryClient } from "../../query/client";
+import { queryKeys } from "../../query/keys";
 
 enableAutoUnmount(afterEach);
 
@@ -14,7 +14,7 @@ vi.mock("vue-router", () => ({
   useRoute: () => ({ name: "to-read", path: "/", params: { id: "1" }, fullPath: "/" }),
   useRouter: () => ({ push: vi.fn(), resolve: () => ({ name: "to-read", path: "/", params: {} }) }),
 }));
-vi.mock("../api/books", () => ({
+vi.mock("../../api/books", () => ({
   getBook: vi.fn(),
   getBookEvents: vi.fn(),
   setRating: vi.fn(),

@@ -2,13 +2,13 @@
 import { isAxiosError } from "axios";
 import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { deleteBook, updateBook } from "../api/books";
-import NavigationBar from "../components/navigation/NavigationBar.vue";
-import BookFields from "../components/bookForm/BookFields.vue";
-import { bookToForm, emptyBookForm, formToPayload } from "../components/bookForm/bookForm";
-import { savePendingCover } from "../components/bookForm/cover/savePendingCover";
-import { useBook, useRouteBookId } from "../composables/useBook";
-import { invalidateAfter } from "../query/invalidate";
+import { deleteBook, updateBook } from "../../api/books";
+import NavigationBar from "../../components/navigation/NavigationBar.vue";
+import BookFields from "../../components/bookForm/BookFields.vue";
+import { bookToForm, emptyBookForm, formToPayload } from "../../components/bookForm/bookForm";
+import { savePendingCover } from "../../components/bookForm/cover/savePendingCover";
+import { useBook, useRouteBookId } from "../../composables/useBook";
+import { invalidateAfter } from "../../query/invalidate";
 
 const router = useRouter();
 const { book, error: loadError } = useBook(useRouteBookId());

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { ShelfRef } from "../api/types";
-import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
-import ShelfSearch from "../components/shelf/ShelfSearch.vue";
-import GoToTopButton from "../components/ui/GoToTopButton.vue";
-import { useShelves } from "../composables/useShelves";
+import type { ShelfRef } from "../../api/types";
+import BookShelf from "../../components/shelf/BookShelf/BookShelf.vue";
+import ShelfSearch from "../../components/shelf/ShelfSearch.vue";
+import GoToTopButton from "../../components/ui/GoToTopButton.vue";
+import { useShelves } from "../../composables/useShelves";
 
 const { data: shelves } = useShelves();
 const shelfName = (shelf: ShelfRef) => shelves.value?.find((s) => s.ref === shelf)?.display_name ?? null;

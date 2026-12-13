@@ -2,13 +2,13 @@
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { parseShelfRef, type Shelf, type ShelfRef } from "../api/types";
-import BookShelf from "../components/shelf/BookShelf/BookShelf.vue";
-import CustomShelfEditModal from "../components/shelf/CustomShelfEditModal.vue";
-import ShelfSearch from "../components/shelf/ShelfSearch.vue";
-import GoToTopButton from "../components/ui/GoToTopButton.vue";
-import { useShelves } from "../composables/useShelves";
-import { queryKeys } from "../query/keys";
+import { parseShelfRef, type Shelf, type ShelfRef } from "../../api/types";
+import BookShelf from "../../components/shelf/BookShelf/BookShelf.vue";
+import CustomShelfEditModal from "../../components/shelf/CustomShelfEditModal.vue";
+import ShelfSearch from "../../components/shelf/ShelfSearch.vue";
+import GoToTopButton from "../../components/ui/GoToTopButton.vue";
+import { useShelves } from "../../composables/useShelves";
+import { queryKeys } from "../../query/keys";
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();

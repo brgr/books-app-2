@@ -2,16 +2,16 @@ import { createRouter, createWebHistory } from "vue-router";
 import { isAuthenticated, checkAuthStatus } from "../api/auth";
 import { setupAuthInterceptor } from "../api/client";
 import LoginView from "../views/LoginView.vue";
-import BookAddView from "../views/BookAddView.vue";
-import ToReadView from "../views/ToReadView.vue";
-import BookDetailView from "../views/BookDetailView.vue";
-import BookEditView from "../views/BookEditView.vue";
+import BookAddView from "../views/book/BookAddView.vue";
+import ToReadView from "../views/library/ToReadView.vue";
+import BookDetailView from "../views/book/BookDetailView.vue";
+import BookEditView from "../views/book/BookEditView.vue";
 import SettingsView from "../views/SettingsView.vue";
-import CustomShelvesView from "../views/CustomShelvesView.vue";
-import CustomShelfView from "../views/CustomShelfView.vue";
+import CustomShelvesView from "../views/library/CustomShelvesView.vue";
+import CustomShelfView from "../views/library/CustomShelfView.vue";
 import TabLayout from "../layouts/TabLayout.vue";
-import FinishedView from "../views/FinishedView.vue";
-import AbandonedView from "../views/AbandonedView.vue";
+import FinishedView from "../views/library/FinishedView.vue";
+import AbandonedView from "../views/library/AbandonedView.vue";
 import { createLibraryNavigation } from "./libraryNavigation";
 
 declare module "vue-router" {

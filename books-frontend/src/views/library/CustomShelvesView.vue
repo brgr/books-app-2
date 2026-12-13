@@ -2,12 +2,12 @@
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
-import { createShelf } from "../api/books";
-import type { Shelf } from "../api/types";
-import PencilIcon from "../components/icons/PencilIcon.vue";
-import CustomShelfEditModal from "../components/shelf/CustomShelfEditModal.vue";
-import { useShelves } from "../composables/useShelves";
-import { queryKeys } from "../query/keys";
+import { createShelf } from "../../api/books";
+import type { Shelf } from "../../api/types";
+import PencilIcon from "../../components/icons/PencilIcon.vue";
+import CustomShelfEditModal from "../../components/shelf/CustomShelfEditModal.vue";
+import { useShelves } from "../../composables/useShelves";
+import { queryKeys } from "../../query/keys";
 
 const router = useRouter();
 const queryClient = useQueryClient();

@@ -3,24 +3,24 @@ import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/t
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import BookEditView from "./BookEditView.vue";
-import { getBook, searchGoogleBooks, updateBook } from "../api/books";
-import { uploadBookCover } from "../api/covers";
-import CoverEditField from "../components/bookForm/cover/CoverEditField.vue";
-import { getPendingCover, stagePendingCover } from "../components/bookForm/cover/pendingCoverUploads";
-import { invalidateAfter } from "../query/invalidate";
-import { makeBook } from "../test/factories";
+import { getBook, searchGoogleBooks, updateBook } from "../../api/books";
+import { uploadBookCover } from "../../api/covers";
+import CoverEditField from "../../components/bookForm/cover/CoverEditField.vue";
+import { getPendingCover, stagePendingCover } from "../../components/bookForm/cover/pendingCoverUploads";
+import { invalidateAfter } from "../../query/invalidate";
+import { makeBook } from "../../test/factories";
 
-vi.mock("../api/books", () => ({
+vi.mock("../../api/books", () => ({
   getBook: vi.fn(),
   updateBook: vi.fn(),
   deleteBook: vi.fn(),
   searchGoogleBooks: vi.fn(),
 }));
-vi.mock("../api/covers", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/covers")>()),
+vi.mock("../../api/covers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../api/covers")>()),
   uploadBookCover: vi.fn(),
 }));
-vi.mock("../query/invalidate", () => ({ invalidateAfter: { bookUpdated: vi.fn(), bookDeleted: vi.fn() } }));
+vi.mock("../../query/invalidate", () => ({ invalidateAfter: { bookUpdated: vi.fn(), bookDeleted: vi.fn() } }));
 
 const book = makeBook({
   id: 42,
