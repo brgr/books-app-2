@@ -1,4 +1,5 @@
-import { ref, onMounted, onBeforeUnmount, watch, nextTick, type Ref } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { ref, onMounted, watch, nextTick, type Ref } from "vue";
 
 export interface UseClampToggleOptions {
   lines?: number;
@@ -67,16 +68,13 @@ export function useClampToggle(elementRef: Ref<HTMLElement | null>, options: Use
     expanded.value = false;
   }
 
+  useEventListener(window, "resize", update);
+
   onMounted(async () => {
-    window.addEventListener("resize", update);
     // Measure once after the initial render so the toggle appears without
     // needing a resize; nextTick() ensures the element is laid out first.
     await nextTick();
     update();
-  });
-
-  onBeforeUnmount(() => {
-    window.removeEventListener("resize", update);
   });
 
   if (options.source) {
