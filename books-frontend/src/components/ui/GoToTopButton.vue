@@ -1,29 +1,23 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { onMounted, ref, shallowRef } from "vue";
 import { pageScroller } from "../../utils/pageScroller";
 import { scrollToTop } from "../../utils/scrollToTop";
 
 const visible = ref(false);
-let scroller: HTMLElement | null = null;
+const scroller = shallowRef<HTMLElement | null>(null);
 
 function updateVisibility() {
-  visible.value = scroller !== null && scroller.scrollTop > scroller.clientHeight;
+  visible.value = scroller.value !== null && scroller.value.scrollTop > scroller.value.clientHeight;
 }
 
-function listen() {
-  scroller = pageScroller();
+onMounted(() => {
+  scroller.value = pageScroller();
   updateVisibility();
-  scroller?.addEventListener("scroll", updateVisibility, { passive: true });
-  window.addEventListener("resize", updateVisibility);
-}
+});
 
-function stop() {
-  scroller?.removeEventListener("scroll", updateVisibility);
-  window.removeEventListener("resize", updateVisibility);
-}
-
-onMounted(listen);
-onBeforeUnmount(stop);
+useEventListener(scroller, "scroll", updateVisibility, { passive: true });
+useEventListener(window, "resize", updateVisibility);
 </script>
 
 <template>
