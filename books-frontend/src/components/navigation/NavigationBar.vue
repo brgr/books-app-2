@@ -10,7 +10,7 @@ import { isAuthenticated, logout } from "../../api/auth";
 
 const router = useRouter();
 const route = useRoute();
-const surface = computed(() => {
+const activeTab = computed(() => {
   if (route.name === "to-read") {
     return "to-read";
   }
@@ -22,7 +22,7 @@ const surface = computed(() => {
   }
   return null;
 });
-const isLibraryPage = computed(() => Boolean(surface.value));
+const isLibraryPage = computed(() => Boolean(activeTab.value));
 const showMenu = ref(isAuthenticated());
 const isMenuOpen = ref(false);
 
@@ -52,19 +52,19 @@ function closeMenu() {
         </router-link>
 
         <nav class="library-nav" :class="{ 'hide-on-mobile': !isLibraryPage }" aria-label="Library">
-          <LibraryNavLink label="To Read" :active="surface === 'to-read'" :to="{ name: 'to-read' }">
+          <LibraryNavLink label="To Read" :active="activeTab === 'to-read'" :to="{ name: 'to-read' }">
             <template #icon>
               <OpenBookIcon />
             </template>
           </LibraryNavLink>
 
-          <LibraryNavLink label="Finished" :active="surface === 'finished'" :to="{ name: 'finished' }">
+          <LibraryNavLink label="Finished" :active="activeTab === 'finished'" :to="{ name: 'finished' }">
             <template #icon>
               <BooksIcon />
             </template>
           </LibraryNavLink>
 
-          <LibraryNavLink label="Shelves" :active="surface === 'shelves'" :to="{ name: 'custom-shelves' }">
+          <LibraryNavLink label="Shelves" :active="activeTab === 'shelves'" :to="{ name: 'custom-shelves' }">
             <template #icon>
               <StackedBooksIcon />
             </template>
