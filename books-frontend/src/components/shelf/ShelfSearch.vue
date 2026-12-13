@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import SearchIcon from "../icons/SearchIcon.vue";
 import { provideShelfSearch } from "../../composables/shelf/useShelfSearch";
 
@@ -7,7 +7,18 @@ defineSlots<{
   default(props: { searchQuery: string; allShelvesEmpty: boolean }): unknown;
 }>();
 
+/** What the search box holds right now. */
+const typedText = ref("");
+/** The text the shelves search for: `typedText` once typing pauses for 250 ms. Each change loads new results. */
 const searchQuery = ref("");
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(typedText, (text) => {
+  clearTimeout(timer);
+  timer = setTimeout(() => (searchQuery.value = text), 250);
+});
+onBeforeUnmount(() => clearTimeout(timer));
+
 const { allShelvesEmpty } = provideShelfSearch({ searchQuery });
 </script>
 
@@ -15,7 +26,7 @@ const { allShelvesEmpty } = provideShelfSearch({ searchQuery });
   <div class="search-header">
     <div class="search-bar">
       <SearchIcon class="search-icon" width="18" height="18" />
-      <input v-model="searchQuery" type="text" placeholder="Search by title or author" class="search-input" />
+      <input v-model="typedText" type="text" placeholder="Search by title or author" class="search-input" />
     </div>
   </div>
   <slot :search-query="searchQuery" :all-shelves-empty="allShelvesEmpty" />

@@ -4,13 +4,13 @@ import { computed, inject, onBeforeUnmount, provide, shallowRef, type InjectionK
 export interface ShelfState {
   /** True once the shelf's first page has resolved at least once. */
   loaded: boolean;
-  /** How many books the shelf shows after the search filter. */
+  /** How many books the shelf shows: with a search, only the matching ones. */
   count: number;
 }
 
 /** What a shelf search shares with every shelf inside it. */
 export interface ShelfSearchContext {
-  /** The search text. Every shelf inside the search filters its books by it. */
+  /** The search text. Every shelf inside the search loads only books whose title or author contains this text. */
   searchQuery: Ref<string>;
   registerShelf: (state: Ref<ShelfState>) => void;
 }

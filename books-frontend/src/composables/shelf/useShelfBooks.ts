@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/vue-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { getShelfBooks } from "../../api/books";
 import type { Book, ShelfRef } from "../../api/types";
@@ -15,19 +15,24 @@ export interface ShelfBooksOptions {
 export function useShelfBooks(options: ShelfBooksOptions) {
   const { searchQuery, registerShelf } = useShelfSearch();
 
+  const search = computed(() => searchQuery.value.trim());
+
   const {
     data,
     error: loadError,
     hasNextPage: hasMore,
     isFetching,
     isPending,
+    isPlaceholderData,
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: computed(() => queryKeys.shelves.books(options.shelf)),
-    queryFn: ({ pageParam }) => getShelfBooks(options.shelf, pageParam, PAGE_SIZE),
+    queryKey: computed(() => queryKeys.shelves.books(options.shelf, search.value)),
+    queryFn: ({ pageParam }) => getShelfBooks(options.shelf, pageParam, PAGE_SIZE, search.value),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.pages ? last.page + 1 : undefined),
+    // While a search loads, the shelf keeps showing the previous results instead of going empty
+    placeholderData: keepPreviousData,
   });
 
   /** True once the first page has resolved at least once. */
@@ -75,37 +80,23 @@ export function useShelfBooks(options: ShelfBooksOptions) {
     return "Failed to load books. Please try again.";
   });
 
-  const query = computed(() => searchQuery.value.toLowerCase().trim());
-
-  const isFiltered = computed(() => query.value !== "");
-
-  const filteredBooks = computed(() => {
-    if (!isFiltered.value) {
-      return items.value;
-    }
-
-    return items.value.filter(
-      (book) =>
-        book.title.toLowerCase().includes(query.value) || (book.author ?? "").toLowerCase().includes(query.value),
-    );
-  });
-
   /**
    * Whether moving books is blocked right now, while:
-   * - a search filter is active on the shelf, or
+   * - the shelf shows search results,
+   * - the shelf still shows an earlier search's results while the current one loads, or
    * - the shelf shows an error.
    */
-  const isReorderBlocked = computed(() => isFiltered.value || loadError.value !== null);
+  const isReorderBlocked = computed(() => search.value !== "" || isPlaceholderData.value || loadError.value !== null);
 
   const { books, isSaving, canReorder, moveBook, moveBookToEdge } = useShelfReorder({
-    loadedBooks: filteredBooks,
+    loadedBooks: items,
     hasMore,
     shelf: options.shelf,
     isReorderBlocked,
     refresh,
   });
 
-  registerShelf(computed(() => ({ loaded: loaded.value, count: filteredBooks.value.length })));
+  registerShelf(computed(() => ({ loaded: loaded.value, count: items.value.length })));
 
   return { books, error, hasMore, isLoadingMore, loadMore, isSaving, canReorder, moveBook, moveBookToEdge };
 }

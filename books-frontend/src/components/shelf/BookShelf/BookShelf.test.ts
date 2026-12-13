@@ -54,10 +54,11 @@ function mountShelf(
     canEdit?: boolean;
     onEdit?: () => void;
   } = {},
+  searchQuery = ref(""),
 ) {
   const Host = defineComponent({
     setup() {
-      provideShelfSearch({ searchQuery: ref("") });
+      provideShelfSearch({ searchQuery });
       return () => h(BookShelf, { shelf: "reading:started", ...props });
     },
   });
@@ -643,6 +644,31 @@ describe("BookShelf", () => {
       wrapper.unmount();
     },
   );
+
+  it("loads the books matching a search, shows the earlier books until they arrive, and keeps them from being moved", async () => {
+    const searchQuery = ref("");
+    const wrapper = mountShelf({}, searchQuery);
+    await flush();
+    const shownCardIds = () => wrapper.findAllComponents(BookCard).map((book) => book.props("book").id);
+
+    let finishSearch!: (result: PaginatedBooks) => void;
+    getShelfBooks.mockImplementationOnce(() => new Promise<PaginatedBooks>((resolve) => (finishSearch = resolve)));
+    searchQuery.value = " europe ";
+    await flush();
+
+    expect(getShelfBooks).toHaveBeenLastCalledWith("reading:started", 1, 100, "europe");
+    expect(shownCardIds()).toEqual([1, 2]);
+
+    finishSearch(page([books[1]!]));
+    await flush();
+    expect(shownCardIds()).toEqual([2]);
+
+    wrapper.findComponent(BookCard).vm.$emit("menu", { bookId: 2, x: 10, y: 20 });
+    await nextTick();
+    wrapper.findComponent(BookContextMenu).vm.$emit("move", "top");
+    await nextTick();
+    expect(reorderShelfItem).not.toHaveBeenCalled();
+  });
 
   it("restores the original order when saving fails even if refreshing also fails", async () => {
     const wrapper = mountShelf();

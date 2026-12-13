@@ -16,9 +16,11 @@ import type {
 } from "./types";
 import { parseShelfRef } from "./types";
 
-export async function getShelfBooks(shelf: ShelfRef, page = 1, pageSize = 20): Promise<PaginatedBooks> {
+/** Loads one page of a shelf's books in shelf order. A `search` keeps only books whose title or author contains the search text. */
+export async function getShelfBooks(shelf: ShelfRef, page = 1, pageSize = 20, search = ""): Promise<PaginatedBooks> {
   const response = await apiClient.get<PaginatedBooks>(`/shelves/${shelf}/books`, {
-    params: { page, page_size: pageSize },
+    // Axios leaves out undefined params: without a search, the URL has no q
+    params: { page, page_size: pageSize, q: search || undefined },
   });
   return response.data;
 }
