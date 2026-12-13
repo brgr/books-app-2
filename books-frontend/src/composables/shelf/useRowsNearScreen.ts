@@ -1,4 +1,5 @@
-import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
 import { pageScroller } from "../../utils/pageScroller";
 import { rowsNear, type GridLayout } from "./gridLayout";
 
@@ -32,10 +33,8 @@ export function useRowsNearScreen(gridEl: Ref<HTMLElement | null>, layout: Ref<G
 
   // Scroll events don't bubble, but the document sees them while capturing. The page scroller may not be in the
   // document yet when the shelf mounts
-  onMounted(() => {
-    document.addEventListener("scroll", update, { capture: true, passive: true });
-    window.addEventListener("resize", update);
-  });
+  useEventListener(document, "scroll", update, { capture: true, passive: true });
+  useEventListener(window, "resize", update);
 
   // Content above the grid that grows or shrinks moves the grid without a scroll, e.g. a shelf above that collapses
   const pageContentObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
@@ -47,11 +46,7 @@ export function useRowsNearScreen(gridEl: Ref<HTMLElement | null>, layout: Ref<G
     }
   });
 
-  onBeforeUnmount(() => {
-    document.removeEventListener("scroll", update, { capture: true });
-    window.removeEventListener("resize", update);
-    pageContentObserver?.disconnect();
-  });
+  onBeforeUnmount(() => pageContentObserver?.disconnect());
 
   // After rendering, so the grid is in its place on the page
   watch([gridEl, layout], update, { flush: "post" });
