@@ -48,7 +48,7 @@ async function leaveDeletedShelf() {
 <template>
   <div class="custom-shelf-page">
     <div class="container">
-      <ShelfSearch v-slot="{ allShelvesEmpty }">
+      <ShelfSearch v-slot="{ searchQuery, allShelvesEmpty }">
         <div v-if="shelvesError" class="error-state">
           Failed to load this shelf. Please try again.
           <button type="button" class="btn-small" @click="() => refetch()">Retry</button>
@@ -66,7 +66,9 @@ async function leaveDeletedShelf() {
             can-edit
             @edit="openEditShelf"
           />
-          <p v-if="allShelvesEmpty" class="empty-state">No books on this shelf yet.</p>
+          <p v-if="allShelvesEmpty" class="empty-state">
+            {{ searchQuery ? "No books match your search." : "No books on this shelf yet." }}
+          </p>
         </template>
       </ShelfSearch>
     </div>
