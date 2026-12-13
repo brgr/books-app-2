@@ -3,23 +3,18 @@ import type { RouteLocationNormalized, Router, RouterScrollBehavior } from "vue-
 import { pageScroller } from "../utils/pageScroller";
 
 /**
- * Returns an identifier for the library tab, such as "/shelves/finished".
+ * Returns an identifier for a library page, such as "/shelves/finished".
  *
- * We use that identifier in App.vue as the view's key and here to remember the tab's scroll position.
+ * We use that identifier in App.vue as the view's key and here to remember the page's scroll position.
  * We give / and /shelves/to-read the same key because both URLs show the To Read tab.
  */
 export function libraryPageKey(
-  route: Pick<RouteLocationNormalized, "path"> & { name?: string | symbol | null },
+  route: Pick<RouteLocationNormalized, "path" | "meta"> & { name?: string | symbol | null },
 ): string | null {
   if (route.name === "to-read") {
     return "/shelves/to-read";
   }
-  if (
-    route.name === "finished" ||
-    route.name === "abandoned" ||
-    route.name === "custom-shelf" ||
-    route.name === "custom-shelves"
-  ) {
+  if (route.meta.library) {
     return route.path;
   }
 

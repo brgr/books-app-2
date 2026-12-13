@@ -14,6 +14,13 @@ import FinishedView from "../views/FinishedView.vue";
 import AbandonedView from "../views/AbandonedView.vue";
 import { createLibraryNavigation } from "./libraryNavigation";
 
+declare module "vue-router" {
+  interface RouteMeta {
+    /** A page you browse books from: books opened from it link back to it, and it keeps its scroll position. */
+    library?: boolean;
+  }
+}
+
 const libraryNavigation = createLibraryNavigation();
 
 const router = createRouter({
@@ -29,6 +36,7 @@ const router = createRouter({
     {
       path: "/",
       component: TabLayout,
+      meta: { library: true },
       children: [
         {
           path: "/shelves/to-read",
