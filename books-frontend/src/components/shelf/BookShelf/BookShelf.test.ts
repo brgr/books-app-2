@@ -8,7 +8,7 @@ import BookCoverTile from "./BookCoverTile.vue";
 import BookContextMenu from "./BookContextMenu.vue";
 import { reorderShelfItem } from "../../../api/books";
 import { type Book, type PaginatedBooks, type ShelfRef } from "../../../api/types";
-import { provideLibraryPage } from "../../../composables/useLibraryPage";
+import { provideShelfSearch } from "../../../composables/shelf/useShelfSearch";
 import { queryKeys } from "../../../query/keys";
 import { makeBook } from "../../../test/factories";
 
@@ -42,7 +42,7 @@ async function flush(times = 20) {
 }
 
 /**
- * A shelf only works inside a library page, so tests mount it under a host providing that context.
+ * A shelf only works inside a shelf search: tests mount it under a host that provides one.
  */
 function mountShelf(
   props: {
@@ -57,7 +57,7 @@ function mountShelf(
 ) {
   const Host = defineComponent({
     setup() {
-      provideLibraryPage({ searchQuery: ref("") });
+      provideShelfSearch({ searchQuery: ref("") });
       return () => h(BookShelf, { shelf: "reading:started", ...props });
     },
   });

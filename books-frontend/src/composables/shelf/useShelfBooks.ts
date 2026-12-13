@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { getShelfBooks } from "../../api/books";
 import type { Book, ShelfRef } from "../../api/types";
 import { queryKeys } from "../../query/keys";
-import { useLibraryPage } from "../useLibraryPage.ts";
+import { useShelfSearch } from "./useShelfSearch";
 import { useShelfReorder } from "./useShelfReorder";
 
 const PAGE_SIZE = 100;
@@ -13,7 +13,7 @@ export interface ShelfBooksOptions {
 }
 
 export function useShelfBooks(options: ShelfBooksOptions) {
-  const { searchQuery, registerShelf } = useLibraryPage();
+  const { searchQuery, registerShelf } = useShelfSearch();
 
   const {
     data,

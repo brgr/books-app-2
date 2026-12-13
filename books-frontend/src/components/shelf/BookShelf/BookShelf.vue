@@ -158,7 +158,7 @@ async function handleContextRemove() {
 </script>
 
 <template>
-  <!-- If a shelf has no books, this v-if leaves the shelf out of the page. The library page always puts
+  <!-- If a shelf has no books, this v-if leaves the shelf out of the page. The page always puts
        a gap above each shelf. If an empty shelf was kept, we would have two gaps. Therefore it's
        important to not display it at all. -->
   <section v-if="books.length || error || showSentinel || canEdit" class="book-shelf">
